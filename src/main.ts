@@ -28,6 +28,7 @@ import { updateGlows } from './gallery/glow.ts'
 import { createTools, type ToolUI } from './gallery/tools.ts'
 import type { ThemeTargets } from './gallery/themes.ts'
 import { createSoundscape } from './gallery/sound.ts'
+import { installTextureCache } from './gallery/textureCache.ts'
 import { createMoodModal, moodById } from './gallery/mood.ts'
 import { createWisps } from './gallery/wisps.ts'
 import { createJourneyField } from './gallery/journey.ts'
@@ -105,6 +106,7 @@ const camera = new THREE.PerspectiveCamera(
 // Stand just inside the opening, not in front of it: from outside, the room reads as a box
 // with cut-away wall edges instead of a space you are standing in.
 camera.position.set(0, 1.75, 5.2)
+installTextureCache(renderer, scene, camera)
 
 const controls = new OrbitControls(camera, renderer.domElement)
 controls.enableDamping = true

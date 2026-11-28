@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import data from '../data/first-light.json'
 import { GALLERY, type ArtworkConfig } from './artwork.ts'
+import { preparedThumbUrl } from './textureCache.ts'
 
 /**
  * The First Light exhibition hall: 58 works in 10 rooms (Booklet v10, 13 Nov 2026).
@@ -232,12 +233,17 @@ export function createWash(config: ArtworkConfig): THREE.Mesh {
   return mesh
 }
 
-/** Start the browser fetching a room's images so stepping into it is instant. */
+/**
+ * Start the browser fetching a room's thumbnails so stepping into it is instant. It asks for the
+ * thumb the texture cache asks for, not the full image: the cache upgrades a piece to its full
+ * texture only when it is in view, and prefetching full images would spend that budget twice —
+ * a neighbouring room is 14 works, around 5 MB on a phone.
+ */
 export function prefetchRoom(room: Room | undefined): void {
   if (!room) return
   for (const w of room.works) {
     const img = new Image()
     img.decoding = 'async'
-    img.src = w.image
+    img.src = preparedThumbUrl(w.no)
   }
 }
