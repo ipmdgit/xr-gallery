@@ -113,9 +113,39 @@ controls.enableDamping = true
 controls.target.set(0, 1.9, 0)
 controls.maxPolarAngle = Math.PI / 2 + 0.09
 controls.minDistance = 0.8
-controls.maxDistance = 30
+// The room is 18 x 12 m; past about 12 m from the centre the view would be outside it anyway.
+controls.maxDistance = 12
 
 const { W, H, D } = GALLERY
+
+// The visitor stays inside the room. Orbiting, zooming or panning could carry the camera through
+// a wall or out of the open front, where the room reads as a box with cut-away edges. The orbit
+// target is kept in the room, and when the orbit would take the camera past a wall, the camera
+// is drawn in along its line of sight to the wall instead, so the turn carries on at the same
+// angle with a little zoom in. Once the wall is no longer in the way the camera returns to the
+// visitor's own zoom (orbit.radius). ROOM_MARGIN keeps the near plane off the wall surface.
+const ROOM_MARGIN = 0.35
+const roomMin = new THREE.Vector3(-W / 2 + ROOM_MARGIN, ROOM_MARGIN, -D / 2 + ROOM_MARGIN)
+const roomMax = new THREE.Vector3(W / 2 - ROOM_MARGIN, H - ROOM_MARGIN, D / 2 - ROOM_MARGIN)
+function clampToRoom(v: THREE.Vector3): THREE.Vector3 {
+  return v.clamp(roomMin, roomMax)
+}
+/** How far from `origin` (inside the room) along unit `dir` before leaving it. */
+function roomExitDistance(origin: THREE.Vector3, dir: THREE.Vector3): number {
+  let t = Infinity
+  for (const axis of ['x', 'y', 'z'] as const) {
+    const d = dir[axis]
+    if (d > 1e-6) t = Math.min(t, (roomMax[axis] - origin[axis]) / d)
+    else if (d < -1e-6) t = Math.min(t, (roomMin[axis] - origin[axis]) / d)
+  }
+  return t
+}
+// The wall is a soft limit: within SOFT_WALL_M of it the camera starts easing in, so the view
+// never jumps closer at the moment the wall is reached; `shown` is the distance actually used,
+// eased over time so the change is gradual both ways. It never exceeds the room.
+const SOFT_WALL_M = 1.0
+const orbit = { radius: 0, shown: 0, pulledIn: false }
+const orbitDir = new THREE.Vector3()
 
 // Gallery lighting: dim enough that the wall reads as near-black and the pictures carry the
 // light. Lit evenly at full strength the room turns milky grey and the art stops glowing.
@@ -730,7 +760,8 @@ function viewFor(group: THREE.Group, item: GalleryItem): { pos: THREE.Vector3; l
 
 function startFocus(group: THREE.Group, item: GalleryItem) {
   const v = viewFor(group, item)
-  cameraGoal.copy(v.pos)
+  // Clamped too: if a large work's ideal viewpoint were past a wall, the glide could never arrive.
+  cameraGoal.copy(clampToRoom(v.pos))
   lookGoal.copy(v.look)
   focus.pos.copy(cameraGoal)
   focus.look.copy(lookGoal)
@@ -1265,7 +1296,40 @@ renderer.setAnimationLoop(() => {
     }
   }
 
+  // In a headset the visitor's own head is the camera, so only the desktop and phone view is held.
+  const inXR = (renderer.xr as unknown as { isPresenting: boolean }).isPresenting
+  const orbiting = controls.enabled && !focus.active && !inXR
+  // Undo last frame's pull-in before OrbitControls reads the camera, so it keeps the visitor's zoom.
+  if (orbiting && orbit.pulledIn) {
+    orbitDir.subVectors(camera.position, controls.target).normalize()
+    camera.position.copy(controls.target).addScaledVector(orbitDir, orbit.radius)
+  }
   if (controls.enabled && !focus.active) controls.update()
+  if (!inXR) {
+    clampToRoom(controls.target)
+    orbitDir.subVectors(camera.position, controls.target)
+    const r = orbitDir.length()
+    orbit.radius = r // the visitor's zoom (restored above), or where a glide has put the camera
+    orbitDir.divideScalar(r || 1)
+    const room = Math.max(roomExitDistance(controls.target, orbitDir), 0.4)
+    // Soft clamp: unchanged until SOFT_WALL_M from the wall, then compressed smoothly toward it.
+    const k = Math.min(SOFT_WALL_M, room * 0.5)
+    const soft = r <= room - k ? r : room - k * Math.exp(-(r - (room - k)) / k)
+    if (!orbiting || orbit.shown === 0 || (soft >= r - 1e-4 && orbit.shown >= r - 1e-4)) {
+      // Free of the wall, or a glide or room change is moving the camera: use the distance as it is.
+      orbit.shown = soft
+    } else {
+      // Near the wall, or easing back out after it: about a quarter second either way.
+      orbit.shown += (soft - orbit.shown) * (1 - Math.exp(-delta * 5))
+    }
+    // Never further out than the visitor's own zoom, never past the wall.
+    const shown = Math.min(orbit.shown, r, room)
+    orbit.pulledIn = shown < r - 1e-4
+    if (orbit.pulledIn) {
+      camera.position.copy(controls.target).addScaledVector(orbitDir, shown)
+      camera.lookAt(controls.target)
+    }
+  }
   if ((renderer.xr as unknown as { isPresenting: boolean }).isPresenting) {
     renderer.xr.getCamera().getWorldPosition(viewPos)
   } else {
