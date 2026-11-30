@@ -137,7 +137,9 @@ const D_FRONT = 5.2
 
 function createBeacon(anchor: THREE.Vector3, accent: string): Beacon {
   const spot = standingSpot(anchor)
-  const poolGeo = new THREE.CircleGeometry(0.7, 28)
+  // Square, to echo the rectangular works and their picture lights; 1.24 m a side is about the
+  // area of the 0.7 m disc it replaces. The room is axis-aligned, so its edges run with the walls.
+  const poolGeo = new THREE.PlaneGeometry(1.24, 1.24)
   const poolMat = new THREE.MeshBasicMaterial({
     color: accent,
     transparent: true,

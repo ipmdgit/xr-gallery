@@ -18,6 +18,7 @@ import {
   layoutRoom,
   roomLabel,
   createRoomSign,
+  tintRoomSign,
   createWash,
   prefetchRoom,
 } from './gallery/hall.ts'
@@ -301,7 +302,11 @@ function pushAccent(themeAccent: string) {
   infoCard.setAccent(accent)
   journey.setAccent(accent)
   plaque.setAccent(accent)
-  if (roomSign) (roomSign.material as THREE.MeshBasicMaterial).color.set(accent).lerp(new THREE.Color(0xffffff), 0.45)
+  if (roomSign) tintRoomSign(roomSign, accent, wallMat.color)
+  // The picture rail along the top of the walls carries the mood as a fine line of colour, like
+  // the title panel's hairlines. Only its glow changes; the rail itself is unchanged.
+  hangerMat.emissive.set(accent)
+  hangerMat.emissiveIntensity = 0.5
   const tint = new THREE.Color(accent)
   for (const laser of laserMats) laser.color.copy(tint)
 }
