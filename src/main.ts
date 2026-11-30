@@ -240,7 +240,7 @@ scene.add(infoCard.mesh)
 const plaque = createPlaque({
   onPrev: () => stepWork(-1),
   onNext: () => stepWork(1),
-  onClose: () => closeWork(),
+  onBack: () => backToRoom(),
 })
 
 const wisps = createWisps()
@@ -430,8 +430,10 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     .intersectObjects(scene.children, true)
     .find((h) => h.object.userData.artwork)
   if (!hit) {
-    infoCard.hide()
-    plaque.hide()
+    // A tap on bare wall or floor closes the label where you stand; it does not move the view.
+    // closeWork also resets the link and lets ← → walk rooms again, which hide() alone did not.
+    if (activeWorkId) closeWork()
+    else infoCard.hide()
     return
   }
   const item = hit.object.userData.config as GalleryItem
@@ -706,7 +708,15 @@ function viewFor(group: THREE.Group, item: GalleryItem): { pos: THREE.Vector3; l
   const band = Math.max(vh - top - bottom, vh * 0.35)
   const fillH = (band / vh) * 0.92
   const shift = (top + band / 2 - vh / 2) / (vh / 2)
-  const fillW = narrow ? 0.88 : 0.56
+  let fillW = narrow ? 0.88 : 0.56
+  // On a wide screen the label sits bottom left. The work stays centred on screen, and is sized to
+  // fit the band between the label and an equal margin on the right, so the two never overlap.
+  // If that band would be too thin to show a work well, the usual width is kept.
+  if (!narrow && !isPresenting()) {
+    const vw = window.innerWidth
+    const half = vw / 2 - (plaque.rightEdge() + 24)
+    if (half > vw * 0.15) fillW = Math.min(fillW, ((2 * half) / vw) * 0.92)
+  }
   // Fit the frame as well as the image.
   const fh = h + 0.3
   const fw = w + 0.3
@@ -850,6 +860,27 @@ function closeWork() {
   setHash(`room-${ROOMS[currentRoom].number}`)
 }
 
+/** Glide back to where the room is seen whole: the same move END TOUR makes. */
+function glideHome() {
+  cameraGoal.copy(homePos)
+  lookGoal.copy(homeLook)
+  focus.pos.copy(homePos)
+  focus.look.copy(homeLook)
+  focus.active = true
+  controls.autoRotate = false
+}
+
+/** Leave the work you are looking at: close its label and step back to the room view. */
+function backToRoom() {
+  if (tour.active) {
+    endTour()
+    return
+  }
+  closeWork()
+  // In a headset the visitor's own head is the camera; never move it for them.
+  if (!isPresenting()) glideHome()
+}
+
 function setHash(h: string) {
   history.replaceState(null, '', `#${h}`)
 }
@@ -951,12 +982,7 @@ function endTour() {
   tour.waiting = false
   tools.setTourActive(false)
   closeWork()
-  cameraGoal.copy(homePos)
-  lookGoal.copy(homeLook)
-  focus.pos.copy(homePos)
-  focus.look.copy(homeLook)
-  focus.active = true
-  controls.autoRotate = false
+  glideHome()
 }
 
 // The live view caps the pixel ratio at 1.75 to protect phone GPUs. On a 3x phone that made the
@@ -1157,7 +1183,7 @@ window.addEventListener('resize', () => {
 window.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return
   if (tour.active) endTour()
-  else if (activeWorkId) closeWork()
+  else if (activeWorkId) backToRoom()
 })
 
 // Dev-only performance readout: open the dev server with ?perf. The import.meta.env.DEV

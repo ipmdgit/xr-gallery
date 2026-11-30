@@ -747,16 +747,20 @@ button.vr {
   }
 }
 
-/* The wall label: paper card, like the printed labels in the physical show. */
+/* The wall label: paper card, like the printed labels in the physical show.
+   Every size is a base size times --s, so the whole card scales as one: 1.25 on a wide screen
+   (it was hard to read at 1), 1.05 on a phone, where the card is already full width. */
 #plaque {
   --accent: #f5b942;
+  --s: 1.25;
   position: fixed;
   left: 24px;
   bottom: 72px;
   z-index: 35;
-  width: 340px;
+  /* The camera frames the work to the right of the card (viewFor in main.ts), so it may grow. */
+  width: clamp(340px, 32vw, 430px);
   box-sizing: border-box;
-  padding: 22px 24px 16px;
+  padding: calc(22px * var(--s)) calc(24px * var(--s)) calc(16px * var(--s));
   color: #1f1c18;
   background: #f5f1e8;
   border-radius: 4px;
@@ -774,41 +778,41 @@ button.vr {
   }
 
   .plaque-kicker {
-    font: 600 10px/1.4 system-ui, 'Segoe UI', Roboto, sans-serif;
+    font: 600 calc(10px * var(--s)) / 1.4 system-ui, 'Segoe UI', Roboto, sans-serif;
     letter-spacing: 1.8px;
     text-transform: uppercase;
     color: #7a7266;
-    padding-right: 24px;
+    padding-right: calc(24px * var(--s));
   }
 
   .plaque-title {
-    margin: 8px 0 0;
-    font: 400 25px/1.2 Georgia, 'Times New Roman', serif;
+    margin: calc(8px * var(--s)) 0 0;
+    font: 400 calc(25px * var(--s)) / 1.2 Georgia, 'Times New Roman', serif;
     color: #15130f;
   }
 
   .plaque-title-ko {
-    margin-top: 4px;
-    font: 400 15px/1.4 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    margin-top: calc(4px * var(--s));
+    font: 400 calc(15px * var(--s)) / 1.4 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
     color: #5d564c;
   }
 
   .plaque-rule {
-    width: 36px;
+    width: calc(36px * var(--s));
     height: 2px;
-    margin: 14px 0 12px;
+    margin: calc(14px * var(--s)) 0 calc(12px * var(--s));
     background: var(--accent);
   }
 
   .plaque-credits {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 5px 14px;
+    gap: calc(5px * var(--s)) calc(14px * var(--s));
     margin: 0;
-    font: 400 13px/1.45 system-ui, 'Segoe UI', Roboto, sans-serif;
+    font: 400 calc(13px * var(--s)) / 1.45 system-ui, 'Segoe UI', Roboto, sans-serif;
 
     dt {
-      font-size: 10px;
+      font-size: calc(10px * var(--s));
       font-weight: 600;
       letter-spacing: 1.2px;
       text-transform: uppercase;
@@ -826,15 +830,17 @@ button.vr {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 14px;
-    padding-top: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: calc(14px * var(--s));
+    padding-top: calc(10px * var(--s));
     border-top: 1px solid rgba(31, 28, 24, 0.12);
   }
 
   .plaque-btn {
-    width: 36px;
-    height: 32px;
-    font: 400 22px/1 Georgia, serif;
+    width: calc(36px * var(--s));
+    height: calc(32px * var(--s));
+    font: 400 calc(22px * var(--s)) / 1 Georgia, serif;
     color: #1f1c18;
     background: transparent;
     border: 1px solid rgba(31, 28, 24, 0.18);
@@ -847,18 +853,52 @@ button.vr {
   }
 
   .plaque-count {
-    font: 500 11px/1 system-ui, 'Segoe UI', Roboto, sans-serif;
+    font: 500 calc(11px * var(--s)) / 1 system-ui, 'Segoe UI', Roboto, sans-serif;
     letter-spacing: 1.5px;
     color: #8a8276;
   }
 
+  .plaque-stepper {
+    display: flex;
+    align-items: center;
+    gap: calc(10px * var(--s));
+  }
+
+  /* The way out of a work: same paper-label language as the stepper, but a word, not a glyph. */
+  .plaque-back {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(6px * var(--s));
+    height: calc(32px * var(--s));
+    padding: 0 calc(12px * var(--s));
+    font: 500 calc(12px * var(--s)) / 1 system-ui, 'Segoe UI', Roboto, sans-serif;
+    letter-spacing: 0.4px;
+    color: #1f1c18;
+    white-space: nowrap;
+    background: transparent;
+    border: 1px solid rgba(31, 28, 24, 0.18);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+
+    span {
+      font-size: calc(13px * var(--s));
+      color: #7a7266;
+    }
+
+    &:hover {
+      background: rgba(31, 28, 24, 0.07);
+      border-color: var(--accent);
+    }
+  }
+
   .plaque-close {
     position: absolute;
-    top: 10px;
-    right: 10px;
-    width: 30px;
-    height: 30px;
-    font: 300 22px/1 system-ui, sans-serif;
+    top: calc(10px * var(--s));
+    right: calc(10px * var(--s));
+    width: calc(30px * var(--s));
+    height: calc(30px * var(--s));
+    font: 300 calc(22px * var(--s)) / 1 system-ui, sans-serif;
     color: #7a7266;
     background: transparent;
     border: none;
@@ -952,10 +992,12 @@ button.vr {
     width: auto;
     max-height: 46dvh;
     overflow-y: auto;
-    padding: 16px 18px 12px;
+    /* The sheet is already full width; more than about 1.05 would push it up over the work. */
+    --s: 1.05;
+    padding: 17px 19px 13px;
 
     .plaque-title {
-      font-size: 21px;
+      font-size: 22px;
     }
   }
 

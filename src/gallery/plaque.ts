@@ -10,12 +10,15 @@ export interface Plaque {
   hide: () => void
   isOpen: () => boolean
   setAccent: (hex: string) => void
+  /** The label's right edge in screen px, so the camera can frame a work clear of it. */
+  rightEdge: () => number
 }
 
 export function createPlaque(opts: {
   onPrev: () => void
   onNext: () => void
-  onClose: () => void
+  /** Close the label and step back from the work to the room view (the × and the Back button). */
+  onBack: () => void
 }): Plaque {
   const el = document.createElement('section')
   el.id = 'plaque'
@@ -49,16 +52,26 @@ export function createPlaque(opts: {
   next.textContent = '›'
   const close = document.createElement('button')
   close.className = 'plaque-close'
-  close.setAttribute('aria-label', 'Close label')
+  close.setAttribute('aria-label', 'Close label and go back to the room')
   close.textContent = '×'
-  nav.append(prev, count, next)
+  // The × alone reads as "hide this card", not "leave the painting", so the way back out is
+  // spelled out on the label itself, where the eye already is.
+  const back = document.createElement('button')
+  back.className = 'plaque-back'
+  back.setAttribute('aria-label', 'Back to the room view')
+  back.innerHTML = '<span aria-hidden="true">↖</span> Back to room'
+  const stepper = document.createElement('div')
+  stepper.className = 'plaque-stepper'
+  stepper.append(prev, count, next)
+  nav.append(stepper, back)
 
   el.append(close, kicker, title, titleKo, rule, credits, nav)
   document.body.appendChild(el)
 
   prev.addEventListener('click', opts.onPrev)
   next.addEventListener('click', opts.onNext)
-  close.addEventListener('click', opts.onClose)
+  close.addEventListener('click', opts.onBack)
+  back.addEventListener('click', opts.onBack)
 
   let open = false
 
@@ -97,5 +110,7 @@ export function createPlaque(opts: {
     setAccent(hex) {
       el.style.setProperty('--accent', hex)
     },
+    // Measurable while closed too: a hidden label keeps its layout, and its slide-in is vertical.
+    rightEdge: () => el.getBoundingClientRect().right,
   }
 }
