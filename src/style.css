@@ -916,23 +916,39 @@ button.vr {
   }
 }
 
+/* One left edge for the whole list: the panel title, each room heading and each row's thumbnail
+   all start 8 px in, the row's own padding. They used to start at 0, 4 and 8 px. */
 #list-panel {
   width: 320px;
 
+  .panel-title {
+    padding-left: 8px;
+  }
+
+  /* Room headings: bold and brighter, with a hairline above, so each room reads as its own section. */
   .list-room {
-    margin: 14px 4px 4px;
-    font: 600 10px/1.3 system-ui, 'Segoe UI', Roboto, sans-serif;
+    margin: 16px 0 4px;
+    padding: 12px 8px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font: 700 11px/1.3 system-ui, 'Segoe UI', Roboto, sans-serif;
     letter-spacing: 1.6px;
     text-transform: uppercase;
-    color: #8a8794;
+    color: #c9c6d2;
 
     &:first-of-type {
       margin-top: 2px;
+      padding-top: 0;
+      border-top: none;
     }
   }
 
   .list-item {
     padding: 6px 8px;
+
+    .list-title {
+      font-weight: 600;
+      color: #ecebf0;
+    }
 
     .list-dot.thumb {
       width: 40px;
@@ -1010,4 +1026,38 @@ button.vr {
 
 body.photo-mode .ui {
   visibility: hidden;
+}
+/* Desktop: LIST is a sidebar, not a floating window. It runs the full height of the screen,
+   flush against the right edge, with one border on the side that meets the room. */
+@media (min-width: 641px) {
+  #list-panel {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    box-sizing: border-box;
+    max-height: none;
+    padding: 24px 16px;
+    border: none;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0;
+    box-shadow: -18px 0 50px rgba(0, 0, 0, 0.45);
+    animation: list-sheet-in 0.28s ease both;
+  }
+}
+
+@keyframes list-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #list-panel {
+    animation: none;
+  }
 }
