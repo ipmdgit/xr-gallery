@@ -740,7 +740,8 @@ button.vr {
   background: #050507;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.38s ease;
+  /* main.ts sets the length per direction, to match the camera's drift. */
+  transition: opacity var(--room-fade-ms, 0.5s) ease;
 
   &.on {
     opacity: 1;
