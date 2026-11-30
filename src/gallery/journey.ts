@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { NEUTRAL_MOTION, easeMotion, type MoodMotion } from './mood.ts'
 import { GALLERY, type GalleryItem } from './artwork.ts'
 import { getSoftSprite } from './sprite.ts'
 
@@ -30,6 +31,8 @@ export interface JourneyField {
   update: (delta: number, elapsed: number) => void
   reveal: (t: number) => void
   setAccent: (hex: string) => void
+  /** The mood's pace for the floor pools' breathing and the light trails. Eases in unless `now`. */
+  setMotion: (motion: MoodMotion, now?: boolean) => void
   dispose: () => void
 }
 
@@ -191,6 +194,10 @@ export function createJourneyField(scene: THREE.Scene, items: GalleryItem[], acc
 
   let revealT = 1
   let pulse = 0
+  // Breathing advances by its own phase, so a change of rate never jumps the pulse.
+  let breath = 0
+  const motion: MoodMotion = { ...NEUTRAL_MOTION }
+  let motionGoal: MoodMotion = NEUTRAL_MOTION
 
   function update(delta: number, elapsed: number) {
     const { positions, phases, bases, geometry, material } = dustData
@@ -204,8 +211,10 @@ export function createJourneyField(scene: THREE.Scene, items: GalleryItem[], acc
     material.opacity = 0.35 * revealT
 
     pulse += delta
+    easeMotion(motion, motionGoal, Math.min(delta * 1.5, 1))
+    breath += delta * motion.breathRate
     for (const ribbon of ribbons) {
-      ribbon.progress = (ribbon.progress + delta * 0.035) % 1
+      ribbon.progress = (ribbon.progress + delta * 0.035 * motion.drift) % 1
       const arr = ribbon.points.geometry.attributes.position.array as Float32Array
       for (let i = 0; i < ribbon.count; i++) {
         const t = (i / ribbon.count + ribbon.progress) % 1
@@ -219,7 +228,7 @@ export function createJourneyField(scene: THREE.Scene, items: GalleryItem[], acc
     }
 
     for (const beacon of beacons) {
-      const breathe = 0.82 + Math.sin(pulse * 0.9 + beacon.anchor.x) * 0.18
+      const breathe = motion.breathBase + Math.sin(breath + beacon.anchor.x) * motion.breathDepth
       ;(beacon.pool.material as THREE.MeshBasicMaterial).opacity = 0.09 * breathe * revealT
     }
 
@@ -240,6 +249,11 @@ export function createJourneyField(scene: THREE.Scene, items: GalleryItem[], acc
         .lerp(new THREE.Color(WARM), 0.35)
     }
     for (const beacon of beacons) beacon.setAccent(hex)
+  }
+
+  function setMotion(m: MoodMotion, now = false) {
+    motionGoal = m
+    if (now) Object.assign(motion, m)
   }
 
   function dispose() {
@@ -265,6 +279,7 @@ export function createJourneyField(scene: THREE.Scene, items: GalleryItem[], acc
     update,
     reveal,
     setAccent,
+    setMotion,
     dispose,
   }
 }

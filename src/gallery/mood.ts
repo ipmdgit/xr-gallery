@@ -44,6 +44,46 @@ export const MOODS: Mood[] = [
   },
 ]
 
+/**
+ * How the room moves in each mood. The colours stay the fixed Robot M palette; what changes is
+ * the pace. The floor pools' breathing (rate in rad/s, base and depth of the swell) and the
+ * drifting motes: `drift` scales their speed, `order` evens out their speeds and tightens their
+ * loops (0 = free, 1 = in step), `sag` lowers the whole cloud in metres. Direction: `rise` is a
+ * steady drift up (+) or down (-) in m/s, `scatter` a drift in each mote's own direction in m/s.
+ * Motes that leave the cloud's box come back on the other side, so the flow never runs dry.
+ */
+export interface MoodMotion {
+  breathRate: number
+  breathBase: number
+  breathDepth: number
+  drift: number
+  order: number
+  sag: number
+  rise: number
+  scatter: number
+}
+
+/** Before a mood is chosen: the room's original pace. */
+export const NEUTRAL_MOTION: MoodMotion = {
+  breathRate: 0.9, breathBase: 0.82, breathDepth: 0.18, drift: 1, order: 0, sag: 0, rise: 0, scatter: 0,
+}
+
+export const MOOD_MOTION: Record<Mood['robotM'], MoodMotion> = {
+  // Steady and held, the middle pace: an even, gentle glow; motes in step, circling close.
+  warm: { breathRate: 0.8, breathBase: 0.88, breathDepth: 0.14, drift: 1, order: 0.75, sag: 0, rise: 0, scatter: 0.02 },
+  // Heavy: long, slow, dimmer breaths; motes slowed down, hanging low and sinking.
+  sad: { breathRate: 0.4, breathBase: 0.68, breathDepth: 0.2, drift: 0.4, order: 0.2, sag: -0.3, rise: -0.06, scatter: 0.01 },
+  // Hopeful: the softest swell; motes slow and wide, rising toward the ceiling.
+  calm: { breathRate: 0.5, breathBase: 0.84, breathDepth: 0.1, drift: 0.6, order: 0.3, sag: 0, rise: 0.09, scatter: 0.01 },
+  // Awake: deep, quick breaths; motes a little faster, wandering every way.
+  dynamic: { breathRate: 1.7, breathBase: 0.7, breathDepth: 0.41, drift: 1.3, order: 0, sag: 0, rise: 0, scatter: 0.14 },
+}
+
+/** Ease `cur` toward `goal` by `k` (0-1), in place. */
+export function easeMotion(cur: MoodMotion, goal: MoodMotion, k: number): void {
+  for (const key of Object.keys(cur) as (keyof MoodMotion)[]) cur[key] += (goal[key] - cur[key]) * k
+}
+
 export function moodById(id: string | null): Mood | undefined {
   return MOODS.find((m) => m.id === id)
 }
