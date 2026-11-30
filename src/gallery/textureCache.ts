@@ -250,6 +250,10 @@ export function installTextureCache(r: THREE.WebGLRenderer, s: THREE.Scene, c: T
   scene = s
   camera = c
   setInterval(tick, TICK_MS)
+  // npm run walk opens the built gallery with ?walk and reads the wall art through this probe.
+  if (new URLSearchParams(location.search).has('walk')) {
+    void import('./walkProbe.ts').then((m) => m.installWalkProbe(r, s, c))
+  }
   if (import.meta.env.DEV) {
     const w = window as unknown as Record<string, unknown>
     w.__texcache = textureCacheStats
