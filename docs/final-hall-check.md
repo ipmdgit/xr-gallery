@@ -1,17 +1,25 @@
 # Final hall check, First Light
 
-Ehtiram Shukurov, 29 November 2026. Checked on `dev` at 693ec4e (after #23).
+Ehtiram Shukurov, 29 November 2026, updated 1 December 2026. Checked on `dev` at 693ec4e (after #23).
 
 ## Problems found
 
-1. **Poco frame rate is lower than last week.** About 45 fps standing in a room and about 40 when looking at a picture up close. Last week, on the same phone and before #23, it was 56 to 57 fps standing and about 40 up close, so the standing rate dropped. I have not tested what causes it.
-   Steps: on the Poco X3 NFC in Chrome, open the gallery with `?perf` (dev server), stay in Room 1 without touching the screen and read the fps box.
+1. **The Poco is a few fps slower after #23.** Measured on the built site (`npm run build`, `npm run preview`) at both commits, with the same small fps counter added to each build:
+
+   | Poco X3 NFC | c154dda (before #23) | 693ec4e (after #23) |
+   |---|---|---|
+   | Standing in a room | 45 to 50, mostly 50 | 43 or less, rarely 45 |
+   | Viewing a picture | 40 to 45 | 39 to 40 |
+   | Viewing a picture, Room 8 | 37 to 38 | 37 |
+
+   The 56 to 57 fps I read the week before was on the dev server, so it is not comparable. I have not tested which part of #23 costs the time.
+   Steps: build both commits, open each on the Poco in Chrome, stay in Room 1 without touching the screen and read the fps.
 2. **iPhone: PHOTO does not appear in the Photos app.** The picture downloads as a file. On the Poco it shows in the gallery app.
    Steps: on the iPhone, go to Room 8, tap PHOTO, then open Photos.
 
 ## Phones
 
-Read from the `?perf` box on the dev server.
+Read from the `?perf` box on the dev server, at 693ec4e. Room 8 is a bit lower than the other rooms when viewing a picture (see the table above).
 
 | Room | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
