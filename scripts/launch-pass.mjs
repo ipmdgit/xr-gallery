@@ -126,7 +126,14 @@ async function pass(browser, size) {
   await page.evaluate(() => window.scrollTo(0, 0))
   await settle()
   const target = r4[r4.length - 1]
-  const pos = await page.evaluate((id) => window.__es.artScreenPos(id), target.id)
+  // Wait for the glide back from the label to finish: tap only once the work holds still on screen.
+  let pos = null
+  for (let i = 0; i < 40; i++) {
+    const next = await page.evaluate((id) => window.__es.artScreenPos(id), target.id)
+    if (pos && next && Math.hypot(next.x - pos.x, next.y - pos.y) < 1) break
+    pos = next
+    await page.waitForTimeout(300)
+  }
   if (pos) {
     if (size.hasTouch) await page.touchscreen.tap(pos.x, pos.y)
     else await page.mouse.click(pos.x, pos.y)
