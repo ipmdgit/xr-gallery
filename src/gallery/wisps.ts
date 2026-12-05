@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { getSoftSprite } from './sprite.ts'
+import { OLD_PARTICLES } from './perfFlags.ts'
 import { NEUTRAL_MOTION, easeMotion, type MoodMotion } from './mood.ts'
 
 const COUNT = 240
@@ -49,12 +50,13 @@ export function createWisps(): Wisps {
   const material = new THREE.PointsMaterial({
     color: 0xa5b4ff,
     // Soft round motes, not hard squares: these drift in front of the pictures.
-    map: getSoftSprite(),
-    size: 0.09,
+    // ?undo=particles: the pre-#23 hard squares, for the Week 9 frame-rate check.
+    map: OLD_PARTICLES ? null : getSoftSprite(),
+    size: OLD_PARTICLES ? 0.07 : 0.09,
     sizeAttenuation: true,
     transparent: true,
-    opacity: 0.3,
-    alphaTest: 0.02,
+    opacity: OLD_PARTICLES ? 0.4 : 0.3,
+    alphaTest: OLD_PARTICLES ? 0 : 0.02,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   })

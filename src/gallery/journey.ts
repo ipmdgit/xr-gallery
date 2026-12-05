@@ -2,6 +2,11 @@ import * as THREE from 'three'
 import { NEUTRAL_MOTION, easeMotion, type MoodMotion } from './mood.ts'
 import { GALLERY, type GalleryItem } from './artwork.ts'
 import { getSoftSprite } from './sprite.ts'
+import { OLD_PARTICLES } from './perfFlags.ts'
+
+// ?undo=particles: the sizes and opacities from before #23, for the Week 9 frame-rate check.
+const DUST_OPACITY = OLD_PARTICLES ? 0.22 : 0.35
+const RIBBON_OPACITY = OLD_PARTICLES ? 0.3 : 0.34
 
 const WARM = 0xffe6c4
 
@@ -82,12 +87,12 @@ function createDust(count: number) {
 
   const material = new THREE.PointsMaterial({
     color: WARM,
-    map: getSoftSprite(),
-    size: 0.075,
+    map: OLD_PARTICLES ? null : getSoftSprite(),
+    size: OLD_PARTICLES ? 0.035 : 0.075,
     sizeAttenuation: true,
     transparent: true,
-    opacity: 0.35,
-    alphaTest: 0.02,
+    opacity: DUST_OPACITY,
+    alphaTest: OLD_PARTICLES ? 0 : 0.02,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   })
@@ -121,12 +126,12 @@ function createRibbon(anchor: THREE.Vector3, accent: string, count: number): Rib
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
   const material = new THREE.PointsMaterial({
     color: new THREE.Color(accent).lerp(new THREE.Color(WARM), 0.35),
-    map: getSoftSprite(),
-    size: 0.06,
+    map: OLD_PARTICLES ? null : getSoftSprite(),
+    size: OLD_PARTICLES ? 0.04 : 0.06,
     sizeAttenuation: true,
     transparent: true,
-    opacity: 0.34,
-    alphaTest: 0.02,
+    opacity: RIBBON_OPACITY,
+    alphaTest: OLD_PARTICLES ? 0 : 0.02,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   })
@@ -208,7 +213,7 @@ export function createJourneyField(scene: THREE.Scene, items: GalleryItem[], acc
       positions[i * 3 + 2] = bases[i * 3 + 2] + Math.cos(elapsed * 0.1 + ph * 0.6) * 0.22
     }
     geometry.attributes.position.needsUpdate = true
-    material.opacity = 0.35 * revealT
+    material.opacity = DUST_OPACITY * revealT
 
     pulse += delta
     easeMotion(motion, motionGoal, Math.min(delta * 1.5, 1))
@@ -224,7 +229,7 @@ export function createJourneyField(scene: THREE.Scene, items: GalleryItem[], acc
         arr[i * 3 + 2] = p.z
       }
       ribbon.points.geometry.attributes.position.needsUpdate = true
-      ;(ribbon.points.material as THREE.PointsMaterial).opacity = 0.34 * revealT
+      ;(ribbon.points.material as THREE.PointsMaterial).opacity = RIBBON_OPACITY * revealT
     }
 
     for (const beacon of beacons) {

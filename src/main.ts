@@ -32,6 +32,7 @@ import { createSoundscape } from './gallery/sound.ts'
 import { installTextureCache } from './gallery/textureCache.ts'
 import { createMoodModal, moodById, MOOD_MOTION, NEUTRAL_MOTION, type Mood, type MoodMotion } from './gallery/mood.ts'
 import { createWisps } from './gallery/wisps.ts'
+import { undo } from './gallery/perfFlags.ts'
 import { createJourneyField } from './gallery/journey.ts'
 
 const MOOD_KEY = 'echosphere:mood'
@@ -224,11 +225,20 @@ addWall(D, H, W / 2, H / 2, 0, -Math.PI / 2)
 
 // Ceiling. Without it the top of the walls read as open, cut edges and a visitor looking up
 // from the entrance sees the void above the room instead of a gallery.
-const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x0b0b10, roughness: 0.95, metalness: 0 })
+// Unlit: as a lit MeshStandardMaterial it ran the full PBR and environment-map shading on a third
+// of the screen and cost the Poco a frame step standing in a room (Week 9). applyTheme gives it
+// the colour the lit version rendered at, so it looks the same (see ceilingColor in themes.ts).
+// ?ceiling=lit draws the old lit ceiling, to measure the two against each other on one build.
+const ceilingMat: THREE.MeshBasicMaterial | THREE.MeshStandardMaterial =
+  new URLSearchParams(location.search).get('ceiling') === 'lit'
+    ? new THREE.MeshStandardMaterial({ color: 0x0b0b10, roughness: 0.95, metalness: 0 })
+    : new THREE.MeshBasicMaterial({ color: 0x0b0b10 })
 const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(W, D), ceilingMat)
 ceiling.rotation.x = Math.PI / 2
 ceiling.position.y = H
 ceiling.name = 'ceiling'
+// ?undo=ceiling hides it, for the Week 9 frame-rate check.
+ceiling.visible = !undo.has('ceiling')
 scene.add(ceiling)
 
 // Baseboard trim
@@ -1241,10 +1251,31 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has('perf')) {
   })
 }
 
+// Phone frame-rate recorder: open the built site with ?fps (see src/gallery/fpsLog.ts).
+let fpsLog: { tick: (now: number) => void } | null = null
+{
+  const params = new URLSearchParams(location.search)
+  if (params.has('fps')) {
+    void import('./gallery/fpsLog.ts').then((m) => {
+      fpsLog = m.createFpsLog(
+        {
+          room: () => ROOMS[currentRoom]?.number ?? 0,
+          viewing: () => activeWorkId !== null,
+          busy: () => transitioning || focus.active || reveal.active || glide.active,
+        },
+        params.get('ceiling') === 'lit' ? 'before (lit ceiling)'
+          : params.get('undo') ? `undo ${params.get('undo')}`
+          : 'after (fix)',
+      )
+    })
+  }
+}
+
 const viewPos = new THREE.Vector3()
 let elapsed = 0
 renderer.setAnimationLoop(() => {
   perf?.begin()
+  fpsLog?.tick(performance.now())
   timer.update()
   const delta = Math.min(timer.getDelta(), 0.1)
   elapsed += delta
