@@ -220,12 +220,12 @@
     },
     {
       "number": 4,
-      "name": "Manna & Babel",
+      "name": "Many Voices, One Light",
       "works": [
         {
           "id": "work-023",
           "no": 23,
-          "title": "Manna",
+          "title": "Unfilled Baskets, Light Beyond",
           "titleKo": null,
           "student": "Sokcho Welfare Center student",
           "completedBy": "Min Lee with the help of AI",
@@ -513,7 +513,7 @@
         {
           "id": "work-085",
           "no": 85,
-          "title": "Noah's Ark",
+          "title": "Elegy for Those Left Behind: Noah's Ark II",
           "titleKo": "노아의 방주",
           "student": "Sokcho Welfare Center student",
           "completedBy": "Min Lee with the help of AI",
