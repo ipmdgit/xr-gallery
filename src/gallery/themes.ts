@@ -148,7 +148,7 @@ export interface ThemeTargets {
   wallMat: THREE.MeshStandardMaterial
   floorMat: THREE.MeshStandardMaterial
   /** Drops the ceiling to a darker shade of the walls, the way a real ceiling reads. */
-  ceilingMat?: THREE.MeshStandardMaterial
+  ceilingMat?: THREE.MeshBasicMaterial | THREE.MeshStandardMaterial
   hangerMat: THREE.MeshStandardMaterial
   hemi: THREE.HemisphereLight
   ambient: THREE.AmbientLight
@@ -159,6 +159,19 @@ export interface ThemeTargets {
   cardAccent?: (accent: string) => void
 }
 
+/**
+ * The colour the unlit ceiling needs to look like the lit one did (a darker shade of the wall, lit
+ * by the hemisphere, ambient and environment light). Fitted against the lit ceiling's rendered
+ * pixels in all nine themes; it matches to within half a step of 255 in every one.
+ */
+function ceilingColor(out: THREE.Color, t: GalleryTheme): void {
+  const ground = new THREE.Color(t.ground)
+  out.set(t.wall).multiplyScalar(0.45)
+  out.r = out.r * (0.3296 + 0.1845 * ground.r + 0.35 * t.ambient) + 0.01076
+  out.g = out.g * (0.3296 + 0.1845 * ground.g + 0.35 * t.ambient) + 0.01076
+  out.b = out.b * (0.3296 + 0.1845 * ground.b + 0.35 * t.ambient) + 0.01076
+}
+
 export function applyTheme(scene: THREE.Scene, t: GalleryTheme, targets: ThemeTargets): void {
   scene.background = new THREE.Color(t.background)
   scene.fog = new THREE.Fog(t.fog, 14, 42)
@@ -166,7 +179,10 @@ export function applyTheme(scene: THREE.Scene, t: GalleryTheme, targets: ThemeTa
   // The floor faces the room's main light, so it renders brighter than the palette swatch.
   // Scaling it back keeps it reading as dark stone instead of a pale sheet under the art.
   targets.floorMat.color.set(t.floor).multiplyScalar(0.72)
-  targets.ceilingMat?.color.set(t.wall).multiplyScalar(0.45)
+  if (targets.ceilingMat) {
+    if (targets.ceilingMat instanceof THREE.MeshStandardMaterial) targets.ceilingMat.color.set(t.wall).multiplyScalar(0.45)
+    else ceilingColor(targets.ceilingMat.color, t)
+  }
   targets.hangerMat.color.set(t.frame)
   targets.hemi.color.set(t.sky)
   targets.hemi.groundColor.set(t.ground)
