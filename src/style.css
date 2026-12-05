@@ -993,6 +993,15 @@ button.vr {
       max-width: 62vw;
     }
 
+    /* One line, centred: wrapped, "WORKS" fell onto a line of its own at the left (launch week). */
+    .room-num {
+      letter-spacing: 1.2px;
+      white-space: nowrap;
+      max-width: 62vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .room-name {
       font-size: 16px;
       max-width: 62vw;

@@ -1,0 +1,69 @@
+Launch pass  2026-12-05T23:03:41.580Z
+Site: https://ipmdgit.github.io/xr-gallery/
+Catalog: Booklet v10, 2026-11-13, 10 rooms, 58 works
+
+desktop 1440x900
+  PASS  desktop  gallery loads
+  PASS  desktop  room link #room-1 shows "First Light"  (First Light)
+  PASS  desktop  room link #room-2 shows "Faces"  (Faces)
+  PASS  desktop  room link #room-3 shows "Heavenward"  (Heavenward)
+  PASS  desktop  room link #room-4 shows "Many Voices, One Light"  (Many Voices, One Light)
+  PASS  desktop  room link #room-5 shows "Garden"  (Garden)
+  PASS  desktop  room link #room-6 shows "Faces, Skies & Light"  (Faces, Skies & Light)
+  PASS  desktop  room link #room-7 shows "Living World"  (Living World)
+  PASS  desktop  room link #room-8 shows "Bible & Angels"  (Bible & Angels)
+  PASS  desktop  room link #room-9 shows "Leaves & Quiet Forest"  (Leaves & Quiet Forest)
+  PASS  desktop  room link #room-10 shows "As I See It"  (As I See It)
+  PASS  desktop  work link #work-23 opens "Unfilled Baskets, Light Beyond"  (Unfilled Baskets, Light Beyond)
+  PASS  desktop  work link #work-85 opens "Elegy for Those Left Behind: Noah's Ark II"  (Elegy for Those Left Behind: Noah's Ark II)
+  PASS  desktop  work link #work-1 opens "Nature"  (Nature)
+  PASS  desktop  work link #work-101 opens "The World As I See It"  (The World As I See It)
+  PASS  desktop  Esc closes the label
+  PASS  desktop  Esc returns the link to #room-10
+  PASS  desktop  → steps to Room 5  (Garden)
+  PASS  desktop  ← steps back to Room 4  (Many Voices, One Light)
+  PASS  desktop  → with a label open steps to "Rendezvous of Unreachable Hearts"  (Rendezvous of Unreachable Hearts)
+  PASS  desktop  tap on the wall opens "The Babel Tower Rebuilt in Dialects (1)"  (The Babel Tower Rebuilt in Dialects (1))
+  PASS  desktop  LIST opens
+  PASS  desktop  LIST shows all 58 works  (58 rows)
+  PASS  desktop  LIST has "Elegy for Those Left Behind: Noah's Ark II"
+  PASS  desktop  LIST row opens "Elegy for Those Left Behind: Noah's Ark II"  (Elegy for Those Left Behind: Noah's Ark II)
+  PASS  desktop  LIST closes
+  PASS  desktop  TOUR starts
+  PASS  desktop  TOUR opens a label
+  PASS  desktop  END TOUR ends it
+  PASS  desktop  no console errors or failed requests
+
+phone 390x844
+  PASS  phone    gallery loads
+  PASS  phone    room link #room-1 shows "First Light"  (First Light)
+  PASS  phone    room link #room-2 shows "Faces"  (Faces)
+  PASS  phone    room link #room-3 shows "Heavenward"  (Heavenward)
+  PASS  phone    room link #room-4 shows "Many Voices, One Light"  (Many Voices, One Light)
+  PASS  phone    room link #room-5 shows "Garden"  (Garden)
+  PASS  phone    room link #room-6 shows "Faces, Skies & Light"  (Faces, Skies & Light)
+  PASS  phone    room link #room-7 shows "Living World"  (Living World)
+  PASS  phone    room link #room-8 shows "Bible & Angels"  (Bible & Angels)
+  PASS  phone    room link #room-9 shows "Leaves & Quiet Forest"  (Leaves & Quiet Forest)
+  PASS  phone    room link #room-10 shows "As I See It"  (As I See It)
+  PASS  phone    work link #work-23 opens "Unfilled Baskets, Light Beyond"  (Unfilled Baskets, Light Beyond)
+  PASS  phone    work link #work-85 opens "Elegy for Those Left Behind: Noah's Ark II"  (Elegy for Those Left Behind: Noah's Ark II)
+  PASS  phone    work link #work-1 opens "Nature"  (Nature)
+  PASS  phone    work link #work-101 opens "The World As I See It"  (The World As I See It)
+  PASS  phone    Esc closes the label
+  PASS  phone    Esc returns the link to #room-10
+  PASS  phone    → steps to Room 5  (Garden)
+  PASS  phone    ← steps back to Room 4  (Many Voices, One Light)
+  PASS  phone    → with a label open steps to "Rendezvous of Unreachable Hearts"  (Rendezvous of Unreachable Hearts)
+  PASS  phone    tap on the wall opens "The Babel Tower Rebuilt in Dialects (1)"  (The Babel Tower Rebuilt in Dialects (1))
+  PASS  phone    LIST opens
+  PASS  phone    LIST shows all 58 works  (58 rows)
+  PASS  phone    LIST has "Elegy for Those Left Behind: Noah's Ark II"
+  PASS  phone    LIST row opens "Elegy for Those Left Behind: Noah's Ark II"  (Elegy for Those Left Behind: Noah's Ark II)
+  PASS  phone    LIST closes
+  PASS  phone    TOUR starts
+  PASS  phone    TOUR opens a label
+  PASS  phone    END TOUR ends it
+  PASS  phone    no console errors or failed requests
+
+PASS
