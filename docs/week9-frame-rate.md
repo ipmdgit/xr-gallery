@@ -45,25 +45,33 @@ Median frame time, two runs each (lower is better; steps of 16.7 ms are vsync st
 
 The fix runs as fast as having no ceiling at all.
 
-## Phones, per room
+## What each part costs on the Poco
 
-About 10 s in each room standing, then 10 s viewing one work, read from `?fps`.
+Ehtiram Shukurov, 7 December 2026. Poco X3 NFC in Chrome, built site of `dev` at 7435713, read
+from `?fps`.
 
-**Poco X3 NFC, Chrome**
+| Address | Room 1 standing | Room 8 viewing |
+|---|---|---|
+| `?fps&ceiling=lit` (lit ceiling, new particles) | 46 to 48 | 40 |
+| `?fps&undo=ceiling` (no ceiling) | 60 | 40 |
+| `?fps&ceiling=lit&undo=particles` (lit ceiling, old particles) | 46 to 48 | 40 to 43 |
 
-| Build | | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Before (`?ceiling=lit`) | standing | | | | | | | | | | |
-| | viewing | | | | | | | | | | |
-| After (the fix) | standing | | | | | | | | | | |
-| | viewing | | | | | | | | | | |
+- **Lit ceiling:** 12 to 14 fps standing. Nothing up close.
+- **Bigger particles:** nothing standing. At most 3 fps up close.
+- **With the fix:** standing is 56 to 59 fps in every room, up from 46 to 48.
+- **Up close stays at about 40 fps** with or without the lit ceiling, so neither part explains it. I
+  have not tested what does.
 
-**iPhone, Safari**
+## Phones
 
-| Build | | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| After (the fix) | standing | | | | | | | | | | |
-| | viewing | | | | | | | | | | |
+About 10 s in each room standing, then 10 s viewing one work, read from `?fps`. I checked all 10
+rooms. The readings were the same or very close from room to room, so each line covers all of them.
+
+| Phone, all 10 rooms | Standing | Viewing a picture |
+|---|---|---|
+| Poco X3 NFC, Chrome, before (`?ceiling=lit`) | 46 to 48 | 40 |
+| Poco X3 NFC, Chrome, after (the fix) | 56 to 59 | 39 to 40 |
+| iPhone, Safari, after (the fix) | 59 | 59 |
 
 ## Walk check after the fix
 
