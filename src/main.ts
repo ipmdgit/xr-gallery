@@ -404,9 +404,10 @@ function wallNormal(item: GalleryItem): THREE.Vector3 {
   return item.type === 'artwork' ? wallNormalOf(item) : new THREE.Vector3(0, 0, 1)
 }
 
-/** How far in front of the viewer the label hangs in VR, in metres. The 2.9 m card then fills
- *  about 60° of the view: readable in a phone viewer (each eye gets half the screen) and in a headset. */
-const VR_CARD_DISTANCE = 2.5
+/** How far in front of the viewer the label hangs in VR, in metres. The 2.9 m card then spans
+ *  about 67° across, a little more than at 2.5 m, and its large lettering (see infocard.ts) is
+ *  readable in a phone viewer, where each eye gets half the screen, and in a headset. */
+const VR_CARD_DISTANCE = 2.2
 const xrViewer = new THREE.Vector3()
 
 /** In VR the label on the wall beside the work was metres away and unreadable, so hang it between

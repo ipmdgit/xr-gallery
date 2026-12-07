@@ -2,10 +2,20 @@ import * as THREE from 'three'
 import type { GalleryItem } from './artwork.ts'
 
 const W = 2048
-const H = 1024
+/** Canvas height the plane's base size (CARD_WIDTH × CARD_WIDTH / 2) was drawn for. */
+const BASE_H = 1024
+const PAD = 96
+const TEXT_W = W - PAD * 2
 
 /** Width of the card in the room, in metres. */
 export const CARD_WIDTH = 2.9
+
+// This card is the label in VR only, where it is read through a phone viewer or a headset, so the
+// lettering is large and every line wraps: nothing is cut off, however long the title.
+const TITLE = { font: '700 120px system-ui, sans-serif', line: 140 }
+const ARTIST = { font: '500 68px system-ui, sans-serif', line: 88 }
+const BODY = { font: '400 56px system-ui, sans-serif', line: 74 }
+const REFLECTION = { font: 'italic 400 52px Georgia, serif', line: 68 }
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const words = text.split(' ')
@@ -26,13 +36,32 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
 
 function drawCard(config: GalleryItem, accent: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
-  canvas.width = W
-  canvas.height = H
   const ctx = canvas.getContext('2d')!
+
+  // Wrap first, so the canvas can be exactly as tall as the text needs.
+  const wrap = (style: { font: string }, text: string) => {
+    ctx.font = style.font
+    return text ? wrapText(ctx, text, TEXT_W) : []
+  }
+  const title = wrap(TITLE, config.title.toUpperCase())
+  const artist = wrap(ARTIST, config.artist)
+  const body = wrap(BODY, config.description)
+  const reflection = config.reflection ? wrap(REFLECTION, `"${config.reflection}"`) : []
+
+  const RULE_GAP = 56 // the accent rule above the reflection, and the space around it
+  const height =
+    PAD +
+    title.length * TITLE.line +
+    (artist.length ? 16 + artist.length * ARTIST.line : 0) +
+    (body.length ? 24 + body.length * BODY.line : 0) +
+    (reflection.length ? RULE_GAP + reflection.length * REFLECTION.line : 0) +
+    PAD * 0.75
+  canvas.width = W
+  canvas.height = Math.ceil(height)
 
   ctx.fillStyle = 'rgba(16, 16, 22, 0.94)'
   ctx.beginPath()
-  ctx.roundRect(0, 0, W, H, 48)
+  ctx.roundRect(0, 0, W, canvas.height, 48)
   ctx.fill()
   ctx.strokeStyle = accent
   ctx.globalAlpha = 0.55
@@ -40,28 +69,29 @@ function drawCard(config: GalleryItem, accent: string): THREE.CanvasTexture {
   ctx.stroke()
   ctx.globalAlpha = 1
 
-  ctx.fillStyle = '#ffffff'
-  ctx.font = '700 92px system-ui, sans-serif'
-  ctx.fillText(config.title.toUpperCase(), 96, 180)
-
-  ctx.fillStyle = '#9a97a5'
-  ctx.font = '500 52px system-ui, sans-serif'
-  ctx.fillText(config.artist, 96, 270)
-
-  ctx.fillStyle = '#d8d6de'
-  ctx.font = '400 42px system-ui, sans-serif'
-  const lines = wrapText(ctx, config.description, W - 192).slice(0, 3)
-  lines.forEach((line, i) => ctx.fillText(line, 96, 372 + i * 64))
-
-  if (config.reflection) {
+  // y is the top of the next line; each line's baseline sits about 80% of the way down it.
+  let y = PAD
+  const draw = (style: { font: string; line: number }, lines: string[], colour: string) => {
+    ctx.font = style.font
+    ctx.fillStyle = colour
+    for (const line of lines) {
+      ctx.fillText(line, PAD, y + style.line * 0.8)
+      y += style.line
+    }
+  }
+  draw(TITLE, title, '#ffffff')
+  if (artist.length) y += 16
+  draw(ARTIST, artist, '#9a97a5')
+  if (body.length) y += 24
+  draw(BODY, body, '#d8d6de')
+  if (reflection.length) {
+    y += RULE_GAP / 2
     ctx.globalAlpha = 0.25
     ctx.fillStyle = accent
-    ctx.fillRect(96, 620, 90, 4)
+    ctx.fillRect(PAD, y - 2, 90, 4)
     ctx.globalAlpha = 1
-    ctx.fillStyle = accent
-    ctx.font = 'italic 400 40px Georgia, serif'
-    const reflections = wrapText(ctx, `"${config.reflection}"`, W - 192).slice(0, 2)
-    reflections.forEach((line, i) => ctx.fillText(line, 96, 684 + i * 54))
+    y += RULE_GAP / 2
+    draw(REFLECTION, reflection, accent)
   }
 
   const texture = new THREE.CanvasTexture(canvas)
@@ -101,6 +131,8 @@ export function createInfoCard(): {
     show(config, position) {
       if (current) current.dispose()
       current = drawCard(config, accent)
+      // The canvas is as tall as its text; keep the plane in the same proportion so nothing stretches.
+      mesh.scale.y = (current.image as HTMLCanvasElement).height / BASE_H
       material.map = current
       material.needsUpdate = true
       target.copy(position)
