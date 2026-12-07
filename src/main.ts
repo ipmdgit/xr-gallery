@@ -404,16 +404,26 @@ function wallNormal(item: GalleryItem): THREE.Vector3 {
   return item.type === 'artwork' ? wallNormalOf(item) : new THREE.Vector3(0, 0, 1)
 }
 
-function cardSpotFor(group: THREE.Group, item: GalleryItem): THREE.Vector3 {
-  return group.position
-    .clone()
-    .addScaledVector(wallNormal(item), 0.5)
-    .setY(group.position.y + 1.0)
+/** How far in front of the viewer the label hangs in VR, in metres. The 2.9 m card then fills
+ *  about 60° of the view: readable in a phone viewer (each eye gets half the screen) and in a headset. */
+const VR_CARD_DISTANCE = 2.5
+const xrViewer = new THREE.Vector3()
+
+/** In VR the label on the wall beside the work was metres away and unreadable, so hang it between
+ *  the viewer and the work instead, at eye height. A work closer than VR_CARD_DISTANCE gets the
+ *  label 60% of the way to it, so the label never ends up behind the art. */
+function readingSpot(work: THREE.Vector3): THREE.Vector3 {
+  renderer.xr.getCamera().getWorldPosition(xrViewer)
+  const toWork = work.clone().sub(xrViewer).setY(0)
+  const distance = toWork.length()
+  if (distance < 0.01) return work.clone().setY(xrViewer.y)
+  return xrViewer.clone().addScaledVector(toWork.divideScalar(distance), Math.min(VR_CARD_DISTANCE, distance * 0.6))
 }
 
 function placeCard(cfg: GalleryItem, hit: THREE.Intersection) {
-  const spot = hit.point.clone().addScaledVector(normalOf(hit), 0.5)
-  spot.y += 1.0
+  const spot = isPresenting()
+    ? readingSpot(hit.point)
+    : hit.point.clone().addScaledVector(normalOf(hit), 0.5).setY(hit.point.y + 1.0)
   infoCard.show(cfg, spot)
   tools.setActiveItem(cfg.id)
 }
@@ -892,7 +902,7 @@ function showWork(item: ArtworkConfig, fly = true) {
   if (!group) return
   if (fly) startFocus(group, item)
   if (isPresenting()) {
-    infoCard.show(item, cardSpotFor(group, item))
+    infoCard.show(item, readingSpot(group.position))
   } else {
     plaque.show(item, { index: indexById.get(item.id) ?? 0, total: items.length })
   }
