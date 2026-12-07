@@ -4,18 +4,20 @@ import type { GalleryItem } from './artwork.ts'
 const W = 2048
 /** Canvas height the plane's base size (CARD_WIDTH × CARD_WIDTH / 2) was drawn for. */
 const BASE_H = 1024
-const PAD = 96
-const TEXT_W = W - PAD * 2
+const PAD = 72
+/** Longest line before wrapping. Narrower than the full canvas, so a long title wraps into a
+ *  compact block instead of a wide band across the painting. */
+const TEXT_W = 1700
 
 /** Width of the card in the room, in metres. */
 export const CARD_WIDTH = 2.9
 
 // This card is the label in VR only, where it is read through a phone viewer or a headset, so the
 // lettering is large and every line wraps: nothing is cut off, however long the title.
-const TITLE = { font: '700 120px system-ui, sans-serif', line: 140 }
-const ARTIST = { font: '500 68px system-ui, sans-serif', line: 88 }
-const BODY = { font: '400 56px system-ui, sans-serif', line: 74 }
-const REFLECTION = { font: 'italic 400 52px Georgia, serif', line: 68 }
+const TITLE = { font: '700 150px system-ui, sans-serif', line: 172 }
+const ARTIST = { font: '500 88px system-ui, sans-serif', line: 110 }
+const BODY = { font: '400 76px system-ui, sans-serif', line: 96 }
+const REFLECTION = { font: 'italic 400 68px Georgia, serif', line: 86 }
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const words = text.split(' ')
@@ -38,10 +40,14 @@ function drawCard(config: GalleryItem, accent: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')!
 
-  // Wrap first, so the canvas can be exactly as tall as the text needs.
+  // Wrap first, so the canvas can be exactly as wide and as tall as the text needs: no empty
+  // space, and as little of the painting behind it covered as possible.
+  let widest = 0
   const wrap = (style: { font: string }, text: string) => {
     ctx.font = style.font
-    return text ? wrapText(ctx, text, TEXT_W) : []
+    const lines = text ? wrapText(ctx, text, TEXT_W) : []
+    for (const line of lines) widest = Math.max(widest, ctx.measureText(line).width)
+    return lines
   }
   const title = wrap(TITLE, config.title.toUpperCase())
   const artist = wrap(ARTIST, config.artist)
@@ -56,12 +62,12 @@ function drawCard(config: GalleryItem, accent: string): THREE.CanvasTexture {
     (body.length ? 24 + body.length * BODY.line : 0) +
     (reflection.length ? RULE_GAP + reflection.length * REFLECTION.line : 0) +
     PAD * 0.75
-  canvas.width = W
+  canvas.width = Math.min(W, Math.ceil(widest + PAD * 2))
   canvas.height = Math.ceil(height)
 
   ctx.fillStyle = 'rgba(16, 16, 22, 0.94)'
   ctx.beginPath()
-  ctx.roundRect(0, 0, W, canvas.height, 48)
+  ctx.roundRect(0, 0, canvas.width, canvas.height, 48)
   ctx.fill()
   ctx.strokeStyle = accent
   ctx.globalAlpha = 0.55
@@ -131,8 +137,9 @@ export function createInfoCard(): {
     show(config, position) {
       if (current) current.dispose()
       current = drawCard(config, accent)
-      // The canvas is as tall as its text; keep the plane in the same proportion so nothing stretches.
-      mesh.scale.y = (current.image as HTMLCanvasElement).height / BASE_H
+      // The canvas fits its text; scale the plane to match so nothing stretches.
+      const image = current.image as HTMLCanvasElement
+      mesh.scale.set(image.width / W, image.height / BASE_H, 1)
       material.map = current
       material.needsUpdate = true
       target.copy(position)
