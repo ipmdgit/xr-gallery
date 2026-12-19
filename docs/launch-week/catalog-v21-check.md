@@ -32,23 +32,27 @@ The gallery data was still Booklet v10. None of v21's Rounds 3–8 had reached i
 - **Room counts:** now 8/5/7/4/6/4/7/12/4/1 = 58. With #103 in Room 3 and #102 in Room 6, they become
   8/5/8/4/6/5/7/12/4/1 = 60, which matches v21.
 
-## Still open: questions for Gongju
+## Decisions (Gongju, 17 December 2026)
 
-1. **#102 and #103 images:** "The Universe That Began with a Yellow House" (Room 6) and "The Gift" (Room 3)
-   are not in the repo. Please send the image files. With them, the data can be updated with no other code
-   change, and the page description becomes "60 works" by itself.
-2. **Images for the retitled works:** Round 3 revised 18 works (#1, #2, #3, #5, #7, #8, #12, #13, #15, #16,
-   #18, #19, #20, #21, #24, #25, #35, #101). If any of these has a new image, the gallery still shows the
-   old one.
-3. **Room counts in v21:** v21 gives two different counts under Round 5:
-   - 8/5/8/4/6/5/7/12/4/1
-   - 8/5/8/3/6/4/7/14/4/1
+1. **#102 and #103:** there are no image files yet. The live hall stays at the 58 synced works, and
+   the page description says "58 works", which matches the live site. The count becomes 60 once the
+   images are supplied. The filenames needed are listed in `week11.md`.
+2. **Round 3 images:** a new image is not confirmed for any of the 18 revised works, so the gallery keeps
+   the current images. The 18 works and their current images are listed in `week11.md`, to check with
+   Angela.
+3. **Room counts:** the gallery follows **8/5/8/4/6/5/7/12/4/1 = 60**, which is what applying the Round 4
+   and Round 5 moves gives. Today the 58 works stand at 8/5/7/4/6/4/7/12/4/1. #103 goes to Room 3 and #102
+   to Room 6.
 
-   Applying the Round 4 and Round 5 moves gives the first one, so the gallery follows it.
-4. **#4:** the v21 heading puts the Korean first: "기억 나무 (Memory Tree, after Jean-Michel Basquiat)". The
-   gallery shows "Memory Tree (after Jean-Michel Basquiat)" with "기억 나무" as the Korean title.
-5. **#83:** the new title "Merchants of the Red Strait" still carries the old Korean title, 낙타 바다 전쟁
-   ("Camels, Sea, War"). The gallery shows it as written in v21.
+   The other line under Round 5 in v21, **8/5/8/3/6/4/7/14/4/1, is superseded.** It still counts #87 and
+   #91 in Room 8, before the Round 5 moves.
+
+## Notes on v21's wording
+
+- **#4:** the v21 heading puts the Korean first: "기억 나무 (Memory Tree, after Jean-Michel Basquiat)". The
+  gallery shows "Memory Tree (after Jean-Michel Basquiat)" with "기억 나무" as the Korean title.
+- **#83:** the new title "Merchants of the Red Strait" still carries the old Korean title, 낙타 바다 전쟁
+  ("Camels, Sea, War"). The gallery shows it as written in v21.
 
 ## English titles
 
