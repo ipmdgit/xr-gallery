@@ -158,3 +158,7 @@ Not checked. There are no pass logs for these days.
   have a newer image. The other 17 match their v21 alt text.
 
 The Week 11 lists are in `week11.md`.
+
+## 20 December 2026
+
+Final full pass on the live site: **PASS** at both sizes. Log: `pass-2026-12-20.txt`.
