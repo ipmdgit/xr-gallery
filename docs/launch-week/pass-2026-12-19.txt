@@ -1,0 +1,71 @@
+Launch pass  2026-12-19T19:40:59.191Z
+Site: https://ipmdgit.github.io/xr-gallery/
+Catalog: Curator Commentaries v21, 2026-12-02, 10 rooms, 58 works
+
+desktop 1440x900
+  PASS  desktop  gallery loads
+  PASS  desktop  page description says "58 works"  (First Light — the EchoBloom exhibition hall. 58 works by student artists in ten rooms, in any browser or VR headset.)
+  PASS  desktop  room link #room-1 shows "First Light"  (First Light)
+  PASS  desktop  room link #room-2 shows "Faces"  (Faces)
+  PASS  desktop  room link #room-3 shows "Heavenward"  (Heavenward)
+  PASS  desktop  room link #room-4 shows "Many Voices, One Light"  (Many Voices, One Light)
+  PASS  desktop  room link #room-5 shows "Garden"  (Garden)
+  PASS  desktop  room link #room-6 shows "Skies & Light"  (Skies & Light)
+  PASS  desktop  room link #room-7 shows "Living World"  (Living World)
+  PASS  desktop  room link #room-8 shows "Bible & Angels"  (Bible & Angels)
+  PASS  desktop  room link #room-9 shows "Leaves & Quiet Forest"  (Leaves & Quiet Forest)
+  PASS  desktop  room link #room-10 shows "As I See It"  (As I See It)
+  PASS  desktop  work link #work-23 opens "Unfilled Baskets, Light Beyond"  (Unfilled Baskets, Light Beyond)
+  PASS  desktop  work link #work-85 opens "Elegy for Those Left Behind: Noah's Ark II"  (Elegy for Those Left Behind: Noah's Ark II)
+  PASS  desktop  work link #work-1 opens "Firefly Lights Flowing in the Rain"  (Firefly Lights Flowing in the Rain)
+  PASS  desktop  work link #work-101 opens "The World I See"  (The World I See)
+  PASS  desktop  Esc closes the label
+  PASS  desktop  Esc returns the link to #room-10
+  PASS  desktop  → steps to Room 5  (Garden)
+  PASS  desktop  ← steps back to Room 4  (Many Voices, One Light)
+  PASS  desktop  → with a label open steps to "Rendezvous of Hearts Yet to Connect"  (Rendezvous of Hearts Yet to Connect)
+  PASS  desktop  tap on the wall opens "Melody of Burning Silence"  (Melody of Burning Silence)
+  PASS  desktop  LIST opens
+  PASS  desktop  LIST shows all 58 works  (58 rows)
+  PASS  desktop  LIST has "Elegy for Those Left Behind: Noah's Ark II"
+  PASS  desktop  LIST row opens "Elegy for Those Left Behind: Noah's Ark II"  (Elegy for Those Left Behind: Noah's Ark II)
+  PASS  desktop  LIST closes
+  PASS  desktop  TOUR starts
+  PASS  desktop  TOUR opens a label
+  PASS  desktop  END TOUR ends it
+  PASS  desktop  no console errors or failed requests
+
+phone 390x844
+  PASS  phone    gallery loads
+  PASS  phone    page description says "58 works"  (First Light — the EchoBloom exhibition hall. 58 works by student artists in ten rooms, in any browser or VR headset.)
+  PASS  phone    room link #room-1 shows "First Light"  (First Light)
+  PASS  phone    room link #room-2 shows "Faces"  (Faces)
+  PASS  phone    room link #room-3 shows "Heavenward"  (Heavenward)
+  PASS  phone    room link #room-4 shows "Many Voices, One Light"  (Many Voices, One Light)
+  PASS  phone    room link #room-5 shows "Garden"  (Garden)
+  PASS  phone    room link #room-6 shows "Skies & Light"  (Skies & Light)
+  PASS  phone    room link #room-7 shows "Living World"  (Living World)
+  PASS  phone    room link #room-8 shows "Bible & Angels"  (Bible & Angels)
+  PASS  phone    room link #room-9 shows "Leaves & Quiet Forest"  (Leaves & Quiet Forest)
+  PASS  phone    room link #room-10 shows "As I See It"  (As I See It)
+  PASS  phone    work link #work-23 opens "Unfilled Baskets, Light Beyond"  (Unfilled Baskets, Light Beyond)
+  PASS  phone    work link #work-85 opens "Elegy for Those Left Behind: Noah's Ark II"  (Elegy for Those Left Behind: Noah's Ark II)
+  PASS  phone    work link #work-1 opens "Firefly Lights Flowing in the Rain"  (Firefly Lights Flowing in the Rain)
+  PASS  phone    work link #work-101 opens "The World I See"  (The World I See)
+  PASS  phone    Esc closes the label
+  PASS  phone    Esc returns the link to #room-10
+  PASS  phone    → steps to Room 5  (Garden)
+  PASS  phone    ← steps back to Room 4  (Many Voices, One Light)
+  PASS  phone    → with a label open steps to "Rendezvous of Hearts Yet to Connect"  (Rendezvous of Hearts Yet to Connect)
+  PASS  phone    tap on the wall opens "Babel Rebuilt in Many Tongues"  (Babel Rebuilt in Many Tongues)
+  PASS  phone    LIST opens
+  PASS  phone    LIST shows all 58 works  (58 rows)
+  PASS  phone    LIST has "Elegy for Those Left Behind: Noah's Ark II"
+  PASS  phone    LIST row opens "Elegy for Those Left Behind: Noah's Ark II"  (Elegy for Those Left Behind: Noah's Ark II)
+  PASS  phone    LIST closes
+  PASS  phone    TOUR starts
+  PASS  phone    TOUR opens a label
+  PASS  phone    END TOUR ends it
+  PASS  phone    no console errors or failed requests
+
+PASS

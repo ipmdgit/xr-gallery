@@ -112,7 +112,7 @@ Not checked. There are no pass logs for these days.
 - **#102 and #103 need their image files.** Once they are added, the live description says "60 works"
   with no other change.
 - **Open questions:** whether any retitled work has a new image, and v21's two conflicting room-count
-  lines. See `catalog-v21-check.md`.
+  lines. See `catalog-v21-check.md`. Both were answered on 17 Dec; see the entry for 19 Dec.
 
 ## 13 December 2026
 
@@ -132,3 +132,33 @@ Not checked. There are no pass logs for these days.
 
 Measured in headless Chromium at phone size with touch. No overlap with the hint or the mood line at
 any width. Before: `images/footer-before-320.png`. After: `images/footer-after-320.png`.
+
+## 14–18 December 2026
+
+Not checked. There are no pass logs for these days.
+
+## 19 December 2026
+
+**Checked**
+
+- **`npm run pass` on the live site: PASS** at both sizes. Log: `pass-2026-12-19.txt`.
+- **`dev` matches the live site.** The live site serves `index-C06ByKGH.js`, which is what `dev`
+  `61255f4` (with #31 merged) builds.
+- **The count matches the live site.** The page description says "58 works", and the LIST shows 58.
+- **No placeholders for #102 and #103.** `art/first-light/102.jpg`, `103.jpg`, `artwork/102.webp` and
+  `103.webp` all return 404 on the live site.
+- **The 18 Round 3 works still show their old images.** Each live `artwork/NNN.webp` is byte for byte the
+  file in the repo, last changed on 22 Nov, and each source image was last changed on 19 Nov. Both dates
+  are before Round 3 (29 Nov). Contact sheet: `images/round3-current-images.jpg`.
+
+**Found (not fixed: waiting on Angela)**
+
+- **#18's image doesn't match its v21 description.** v21's alt text says "An abstract painting filling
+  the whole frame", but the image is a photo of the painting with a wide white border around it. It may
+  have a newer image. The other 17 match their v21 alt text.
+
+The Week 11 lists are in `week11.md`.
+
+## 20 December 2026
+
+Final full pass on the live site: **PASS** at both sizes. Log: `pass-2026-12-20.txt`.
