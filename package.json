@@ -9,14 +9,16 @@
     "preview": "vite preview",
     "artwork": "node scripts/prepare-artwork.mjs",
     "walk": "node scripts/walk.mjs",
-    "pass": "node scripts/launch-pass.mjs"
+    "pass": "node scripts/launch-pass.mjs",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@types/three": "^0.185.4",
     "playwright": "^1.65.1",
     "sharp": "^0.34.5",
     "typescript": "~6.0.2",
-    "vite": "^8.2.0"
+    "vite": "^8.2.0",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "three": "^0.185.1"
