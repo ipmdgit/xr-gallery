@@ -7,12 +7,53 @@
       name="description"
       content="First Light — the EchoBloom exhibition hall. %WORK_COUNT% works by student artists in ten rooms, in any browser or VR headset."
     />
-    <meta name="theme-color" content="#0a0c18" />
+    <meta name="theme-color" content="#0b0b10" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2210%22 fill=%22%23f5b942%22/%3E%3C/svg%3E" />
+    <!-- The cover work is the first thing a visitor sees: fetch it before anything else. -->
+    <link rel="preload" as="image" href="%HERO_IMAGE%" fetchpriority="high" />
     <title>First Light — EchoBloom Exhibition Hall</title>
+    <!-- The first frame is plain HTML and CSS, so the art is on screen before the 3D hall's
+         JavaScript has even downloaded. main.ts takes over from it at the same framing. -->
+    <style>
+      html, body { margin: 0; background: #0b0b10; }
+      #poster {
+        position: fixed; inset: 0; z-index: 60; overflow: hidden;
+        background: #0b0b10; display: flex; align-items: center; justify-content: center;
+        padding-bottom: 14vh; box-sizing: border-box;
+        transition: opacity 0.8s ease;
+      }
+      #poster.gone { opacity: 0; pointer-events: none; }
+      #poster .poster-glow {
+        position: absolute; inset: -15%; background: center / cover no-repeat;
+        filter: blur(48px) saturate(1.15); opacity: 0.32; transform: scale(1.05);
+      }
+      #poster .poster-art {
+        position: relative; display: block; width: auto; height: auto;
+        max-width: min(78vw, 560px); max-height: 58vh;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+        animation: poster-in 0.9s ease both;
+      }
+      #poster .poster-text {
+        position: absolute; left: 0; right: 0; bottom: 8vh; text-align: center;
+        color: #f4efe6; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        animation: poster-in 0.9s 0.15s ease both;
+      }
+      #poster .poster-kicker { font-size: 10px; letter-spacing: 4px; opacity: 0.6; }
+      #poster .poster-title { margin-top: 8px; font-size: clamp(30px, 8vw, 48px); font-weight: 700; letter-spacing: 0.32em; padding-left: 0.32em; }
+      @keyframes poster-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      @media (prefers-reduced-motion: reduce) { #poster .poster-art, #poster .poster-text { animation: none; } }
+    </style>
   </head>
   <body>
+    <div id="poster" aria-hidden="true">
+      <div class="poster-glow" style="background-image: url('%HERO_THUMB%')"></div>
+      <img class="poster-art" src="%HERO_IMAGE%" width="%HERO_W%" height="%HERO_H%" alt="" fetchpriority="high" />
+      <div class="poster-text">
+        <div class="poster-kicker">THE ECHOBLOOM EXHIBITION HALL</div>
+        <div class="poster-title">FIRST LIGHT</div>
+      </div>
+    </div>
     <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/boot.ts"></script>
   </body>
 </html>

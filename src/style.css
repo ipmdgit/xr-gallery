@@ -1078,3 +1078,25 @@ body.photo-mode .ui {
     animation: none;
   }
 }
+
+/* Entry: while the cover work opens into the room, the hall's controls stay out of the picture.
+   They fade in once the visitor has arrived (or touches the screen). */
+body.arriving .ui {
+  transition: opacity 0.8s ease !important;
+}
+body.entering .ui {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* The mood question is offered, not asked: one soft glow on MOOD once the visitor has arrived. */
+.tool.feel.invite {
+  animation: mood-invite 2.4s ease-in-out 3;
+}
+@keyframes mood-invite {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 185, 66, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(245, 185, 66, 0.28); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool.feel.invite { animation: none; outline: 1px solid rgba(245, 185, 66, 0.6); }
+}

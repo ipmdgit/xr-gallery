@@ -122,6 +122,12 @@ export async function artTexture(
   return texture
 }
 
+/** True once the work's full-size image is on its texture (always true for an unmanaged texture). */
+export function textureIsFull(texture: THREE.Texture): boolean {
+  const entry = entries.get(texture)
+  return !entry || entry.state === 'full'
+}
+
 function startLoad(entry: Entry) {
   entry.state = 'loading'
   active++
