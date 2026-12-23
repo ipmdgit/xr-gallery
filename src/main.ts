@@ -34,6 +34,7 @@ import { createMoodModal, moodById, MOOD_MOTION, NEUTRAL_MOTION, type Mood, type
 import { createWisps } from './gallery/wisps.ts'
 import { undo } from './gallery/perfFlags.ts'
 import { createJourneyField } from './gallery/journey.ts'
+import { createWallBake } from './gallery/wallBake.ts'
 
 const MOOD_KEY = 'echosphere:mood'
 const VISITED_KEY = 'echosphere:visited'
@@ -220,10 +221,17 @@ function addWall(w: number, h: number, x: number, y: number, z: number, ry = 0) 
   m.rotation.y = ry
   m.receiveShadow = true
   scene.add(m)
+  return m
 }
-addWall(W, H, 0, H / 2, -D / 2)
-addWall(D, H, -W / 2, H / 2, 0, Math.PI / 2)
-addWall(D, H, W / 2, H / 2, 0, -Math.PI / 2)
+const walls = [
+  addWall(W, H, 0, H / 2, -D / 2),
+  addWall(D, H, -W / 2, H / 2, 0, Math.PI / 2),
+  addWall(D, H, W / 2, H / 2, 0, -Math.PI / 2),
+]
+// Drawn from a saved picture of their lighting, which is most of the frame's cost with a work open
+// (Week 11). ?walls=lit keeps the live-lit walls, to measure the two against each other on one build.
+const wallBake =
+  new URLSearchParams(location.search).get('walls') === 'lit' ? null : createWallBake(renderer, scene, camera, walls, wallMat)
 
 // Ceiling. Without it the top of the walls read as open, cut edges and a visitor looking up
 // from the entrance sees the void above the room instead of a gallery.
@@ -341,7 +349,11 @@ const themeTargets: ThemeTargets = {
   fill,
   lasers: laserMats,
   wisps: wisps.material,
-  cardAccent: (accent) => pushAccent(accent),
+  cardAccent: (accent) => {
+    pushAccent(accent)
+    // Only applyTheme calls this, after it has changed the wall colour and the lights.
+    wallBake?.invalidate()
+  },
 }
 
 let pendingWork: string | null = null
@@ -1413,6 +1425,7 @@ let fpsLog: { tick: (now: number) => void } | null = null
           busy: () => transitioning || focus.active || reveal.active || glide.active,
         },
         params.get('ceiling') === 'lit' ? 'before (lit ceiling)'
+          : params.get('walls') === 'lit' ? 'before (lit walls)'
           : params.get('undo') ? `undo ${params.get('undo')}`
           : 'after (fix)',
       )
@@ -1431,6 +1444,7 @@ renderer.setAnimationLoop(() => {
 
   stepReveal(performance.now())
   if (glide.active) {
+    wallBake?.update(false)
     renderer.render(scene, camera)
     perf?.end()
     return
@@ -1533,6 +1547,9 @@ renderer.setAnimationLoop(() => {
     camera.getWorldPosition(viewPos)
   }
   infoCard.lookAt(viewPos)
+  // Last, once the camera and the lights are final for this frame. The reveal fades a light in, so
+  // the walls are lit live until it ends.
+  wallBake?.update(!reveal.active)
   renderer.render(scene, camera)
   perf?.end()
 })
