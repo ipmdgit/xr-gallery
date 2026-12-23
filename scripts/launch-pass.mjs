@@ -10,6 +10,8 @@
  *   tap          tapping a work on the wall opens its label
  *   LIST         opens with every work, a row opens that work, Esc closes the panel
  *   TOUR         starts the tour and opens a label; TOUR again ends it
+ *   opening      the cover work shows before the hall loads, and the room opens around it
+ *   swipe        on a phone, a swipe walks to the next work, and on into the next room
  * plus the page description's work count, no console errors and no failed requests. Every line is written to a dated log.
  *
  *   npm run pass                         the live site (https://ipmdgit.github.io/xr-gallery/)
@@ -104,6 +106,22 @@ async function pass(browser, size) {
   // Long enough for the slowest room change (Sad: 1.5 s out + 1.7 s in) to finish.
   const settle = () => page.waitForTimeout(4000)
 
+  // The opening: the cover work is on screen as plain HTML first, then the room opens around it.
+  // (A build from before the opening has no poster; then these checks are skipped.)
+  {
+    await page.goto(url)
+    const poster = await page.waitForSelector('#poster .poster-art', { timeout: 15000 }).catch(() => null)
+    const art = poster && (await poster.evaluate((img) => img.complete && img.naturalWidth > 0 || new Promise((r) => img.addEventListener('load', () => r(true), { once: true }))))
+    if (poster) check(s, 'opening: the cover work is on screen before the hall loads', !!art)
+    if (poster) {
+      check(s, 'opening: the room opens and the controls appear', await ok(() => window.__es?.entryState?.().entered && !document.getElementById('poster') && !document.body.classList.contains('entering'), null, 90000))
+      check(s, 'opening: the hand-off lines up with the cover work', await page.evaluate(() => {
+        const f = window.__es.heroFit?.()
+        return !f || f.poster.every((v, i) => Math.abs(v - f.art[i]) <= 4)
+      }))
+    }
+  }
+
   await page.goto(`${url}#room-1`)
   check(s, 'gallery loads', await ok(() => window.__es && window.__es.groupCount() > 0, null, 90000))
   await page.waitForTimeout(8000) // the opening reveal moves the camera
@@ -181,6 +199,31 @@ async function pass(browser, size) {
   check(s, `tap on the wall opens "${target.title}"`, !!pos && (await labelShows(target.title)), (await state()).title)
   await page.keyboard.press('Escape')
   await settle()
+
+  // Phone: a swipe walks to the next work on the wall, framed large; past the room's end, into the next room.
+  if (size.hasTouch && (await page.evaluate(() => 'walkAt' in (window.__es.entryState?.() ?? {})))) {
+    await page.evaluate(() => (location.hash = '#room-2'))
+    await roomShown(rooms[1])
+    await settle()
+    const cdp = await page.context().newCDPSession(page)
+    const swipeLeft = async () => {
+      const y = Math.round(size.viewport.height * 0.6)
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y }] })
+      for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 300 - 35 * i, y }] })
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    }
+    await swipeLeft()
+    check(s, 'swipe walks to the first work in the room', await ok(() => window.__es.entryState().walkAt === 0))
+    await settle()
+    const first = rooms[1].works.length
+    for (let i = 0; i < first; i++) {
+      await swipeLeft()
+      await page.waitForTimeout(1200)
+    }
+    check(s, `swiping past the last work walks into Room 3`, await roomShown(rooms[2]), (await state()).room)
+    await cdp.detach()
+    await settle()
+  }
 
   // LIST: every work listed, a row opens its work, Esc closes the panel.
   await page.getByRole('button', { name: 'LIST', exact: true }).click()

@@ -31,6 +31,9 @@ export interface Room {
 export const EXHIBITION = data.exhibition
 export const ROOMS: Room[] = data.rooms as Room[]
 export const WORK_COUNT = ROOMS.reduce((n, r) => n + r.works.length, 0)
+/** The cover work: index.html shows it before the hall loads, and the hall opens around it. */
+export const HERO_WORK_ID: string | null =
+  ROOMS.flatMap((r) => r.works).find((w) => w.no === (data as { hero?: number }).hero)?.id ?? null
 
 export function roomLabel(room: Room): string {
   return room.name ? `Room ${room.number} · ${room.name}` : `Room ${room.number}`

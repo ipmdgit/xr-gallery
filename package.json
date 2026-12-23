@@ -10,6 +10,7 @@
     "artwork": "node scripts/prepare-artwork.mjs",
     "walk": "node scripts/walk.mjs",
     "pass": "node scripts/launch-pass.mjs",
+    "first3": "node scripts/first3.mjs",
     "test": "vitest run"
   },
   "devDependencies": {

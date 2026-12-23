@@ -21,6 +21,8 @@ import {
   tintRoomSign,
   createWash,
   prefetchRoom,
+  HERO_WORK_ID,
+  roomIndexOfWork,
 } from './gallery/hall.ts'
 import { createPlaque } from './gallery/plaque.ts'
 import { createInfoCard } from './gallery/infocard.ts'
@@ -29,11 +31,12 @@ import { updateGlows } from './gallery/glow.ts'
 import { createTools, type ToolUI } from './gallery/tools.ts'
 import type { ThemeTargets } from './gallery/themes.ts'
 import { createSoundscape } from './gallery/sound.ts'
-import { installTextureCache } from './gallery/textureCache.ts'
+import { installTextureCache, textureIsFull } from './gallery/textureCache.ts'
 import { createMoodModal, moodById, MOOD_MOTION, NEUTRAL_MOTION, type Mood, type MoodMotion } from './gallery/mood.ts'
 import { createWisps } from './gallery/wisps.ts'
 import { undo } from './gallery/perfFlags.ts'
 import { createJourneyField } from './gallery/journey.ts'
+import { createAdaptiveRes } from './gallery/adaptiveRes.ts'
 import { createWallBake } from './gallery/wallBake.ts'
 
 const MOOD_KEY = 'echosphere:mood'
@@ -83,8 +86,11 @@ function createRenderer(): THREE.WebGLRenderer {
 const renderer = createRenderer()
 
 // Retina displays quadruple the pixel count; combined with additive particles that
-// is enough overdraw to crash a GPU process, so cap it.
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75))
+// is enough overdraw to crash a GPU process, so cap it. Below the cap, adaptiveRes trims it further
+// on a phone that cannot hold the frame rate.
+const pixelRatioCap = () => Math.min(window.devicePixelRatio, 1.75)
+renderer.setPixelRatio(pixelRatioCap())
+const adaptiveRes = createAdaptiveRes((r) => renderer.setPixelRatio(r), pixelRatioCap)
 renderer.setSize(window.innerWidth, window.innerHeight)
 // Shadows are off: the three shadow casters cost about a quarter of the frame on a mid-range phone, and the room is static.
 renderer.shadowMap.enabled = false
@@ -120,6 +126,10 @@ controls.maxPolarAngle = Math.PI / 2 + 0.09
 controls.minDistance = 0.8
 // The room is 18 x 12 m; past about 12 m from the centre the view would be outside it anyway.
 controls.maxDistance = 12
+// On a phone one finger walks the wall (see walkWall): a swipe glides to the next work. Turning the
+// view with one finger left the art small and the visitor lost; two fingers still zoom and pan.
+const WALK_THE_WALL = window.matchMedia('(pointer: coarse)').matches
+if (WALK_THE_WALL) controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_PAN }
 
 const { W, H, D } = GALLERY
 
@@ -361,23 +371,6 @@ const REVEAL_MS = 6500
 const reveal = { t: 0, active: false, start: 0 }
 const glide = { active: false, from: new THREE.Vector3(), to: new THREE.Vector3() }
 
-function startReveal() {
-  reveal.t = 0
-  reveal.active = true
-  reveal.start = performance.now()
-  journey.reveal(0)
-  setArtBrightness(0.12)
-  renderer.toneMappingExposure = 0.1
-  const fog = scene.fog as THREE.Fog | null
-  if (fog) {
-    fog.near = 0.4
-    fog.far = 5
-  }
-  glide.active = true
-  glide.from.copy(camera.position)
-  glide.to.set(0, 1.75, 5.2)
-}
-
 function stepReveal(now: number) {
   if (!reveal.active) return
   const raw = Math.min((now - reveal.start) / REVEAL_MS, 1)
@@ -477,6 +470,8 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 // it would ignore slow, careful taps, which matters more here than catching very slow drags.
 const TAP_SLOP_MOUSE_PX = 8
 const TAP_SLOP_TOUCH_PX = 12
+/** A horizontal finger move longer than this is a swipe: walk to the next or previous work. */
+const SWIPE_PX = 40
 let tapStart: { x: number; y: number; id: number; slop: number } | null = null
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
@@ -488,16 +483,39 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   }
   const slop = e.pointerType === 'touch' ? TAP_SLOP_TOUCH_PX : TAP_SLOP_MOUSE_PX
   tapStart = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, id: e.pointerId, slop } : null
+  // A swipe has its own record: the tap's is dropped as soon as the finger moves.
+  swipe.id = e.isPrimary ? e.pointerId : -1
+  swipe.x = swipe.lastX = e.clientX
+  swipe.y = swipe.lastY = e.clientY
 })
 
 renderer.domElement.addEventListener('pointercancel', () => {
   tapStart = null
 })
 
+// Where the finger is now: a swipe is measured from its path, not only the pointerup position.
+const swipe = { id: -1, x: 0, y: 0, lastX: 0, lastY: 0 }
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (e.pointerId === swipe.id) {
+    swipe.lastX = e.clientX
+    swipe.lastY = e.clientY
+  }
+})
+
 renderer.domElement.addEventListener('pointerup', (e) => {
   if ((renderer.xr as unknown as { isPresenting: boolean }).isPresenting) return
   const start = tapStart
   tapStart = null
+  if (WALK_THE_WALL && e.pointerType === 'touch' && e.pointerId === swipe.id) {
+    swipe.id = -1
+    const dx = swipe.lastX - swipe.x
+    const dy = swipe.lastY - swipe.y
+    if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > 1.4 * Math.abs(dy)) {
+      // Swipe left to walk on, right to walk back, like turning pages.
+      walkWall(dx < 0 ? 1 : -1)
+      return
+    }
+  }
   if (!start || e.pointerId !== start.id) return
   if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > start.slop) return
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1
@@ -601,7 +619,7 @@ const hint = document.createElement('div')
 hint.id = 'hint'
 hint.className = 'ui'
 hint.textContent = window.matchMedia('(pointer: coarse)').matches
-  ? 'Drag to look · pinch to zoom · tap a work'
+  ? 'Swipe to walk · tap a work · pinch to zoom'
   : 'Drag to look · scroll to zoom · click a work · ← → to walk'
 document.body.appendChild(hint)
 
@@ -627,58 +645,210 @@ const moodModal = createMoodModal({
   },
 })
 
-const landing = document.createElement('div')
-landing.id = 'landing'
-landing.className = 'ui'
-const landingKicker = document.createElement('div')
-landingKicker.className = 'landing-kicker'
-landingKicker.textContent = 'THE ECHOBLOOM EXHIBITION HALL'
-const landingTitle = document.createElement('div')
-landingTitle.className = 'landing-title'
-landingTitle.textContent = EXHIBITION.toUpperCase()
-const landingLine = document.createElement('div')
-landingLine.className = 'landing-line'
-landingLine.textContent = 'Take a breath. Let the art meet how you feel.'
-const landingSub = document.createElement('div')
-landingSub.className = 'landing-sub'
-landingSub.textContent =
-  `${WORK_COUNT} works by student artists, in ${ROOMS.length} rooms — a healing space that senses the mood and meets you there.`
-const landingEnter = document.createElement('button')
-landingEnter.id = 'landing-enter'
-landingEnter.textContent = 'ENTER THE GALLERY'
-const landingNote = document.createElement('div')
-landingNote.className = 'landing-note'
-landingNote.textContent = 'A gentle soundscape begins when you enter'
-landing.append(landingKicker, landingTitle, landingLine, landingSub, landingEnter, landingNote)
-document.body.appendChild(landing)
+// ---------------------------------------------------------------------------------------------
+// Entry. A visitor's first three seconds are the art itself. index.html already shows the cover
+// work (`hero` in the data) as a plain image, before this script has loaded. Once the hall is
+// built, the camera stands exactly where that image sits on screen, the image dissolves into the
+// real room, holds a beat, and the room opens around it. No button and no question come first:
+// sound starts on the first touch, and the mood question waits until the visitor has arrived.
+// Any touch or key during the opening hands the camera to the visitor at once.
+// A link to a room or a work skips the opening and goes there.
+
+const poster = document.getElementById('poster')
+const posterArt = poster?.querySelector<HTMLImageElement>('.poster-art') ?? null
+/** How long the cover work is held, after it dissolves into the room, before the room opens (ms). */
+const HERO_HOLD_MS = 700
+/** The camera's walk back from the cover work to the room view (ms). */
+const HERO_PULL_MS = 2600
+/** Never keep a visitor waiting on the full-size texture longer than this after the room is built. */
+const HERO_WAIT_MS = 2500
 
 let entered = false
 let enteredAt = 0
+document.body.classList.add('entering')
 
-function enterGallery() {
+/** The hall's steady light: what the old dark-to-light reveal ended on. */
+function settleLight() {
+  reveal.active = false
+  reveal.t = 1
+  journey.reveal(1)
+  setArtBrightness(1)
+  renderer.toneMappingExposure = 1.15
+  const fog = scene.fog as THREE.Fog | null
+  if (fog) {
+    fog.near = 14
+    fog.far = 42
+  }
+}
+
+/** A timed walk from one view to another, stepped by the render loop (the room opening). */
+const pull = {
+  active: false,
+  start: 0,
+  ms: 1,
+  fromPos: new THREE.Vector3(),
+  toPos: new THREE.Vector3(),
+  fromLook: new THREE.Vector3(),
+  toLook: new THREE.Vector3(),
+  done: () => {},
+}
+
+/** Walk the camera to a view on the clock, so it takes the same time at any frame rate. */
+function glideTo(pos: THREE.Vector3, look: THREE.Vector3, ms: number, done: () => void = () => {}) {
+  focus.active = false
+  pull.fromPos.copy(camera.position)
+  pull.fromLook.copy(controls.target)
+  pull.toPos.copy(pos)
+  pull.toLook.copy(look)
+  pull.start = performance.now()
+  pull.ms = ms
+  pull.done = done
+  pull.active = true
+}
+
+function stepPull(now: number) {
+  if (!pull.active) return
+  const t = Math.min((now - pull.start) / pull.ms, 1)
+  const k = easeInOut(t)
+  camera.position.lerpVectors(pull.fromPos, pull.toPos, k)
+  controls.target.lerpVectors(pull.fromLook, pull.toLook, k)
+  camera.lookAt(controls.target)
+  if (t >= 1) {
+    pull.active = false
+    controls.update()
+    pull.done()
+  }
+}
+
+/**
+ * Where the camera stands so the work's image covers `rect` on screen exactly: the distance sets
+ * its size, and the look point is offset so its centre lands on the rect's centre.
+ */
+function viewForRect(group: THREE.Group, item: GalleryItem, rect: DOMRect): { pos: THREE.Vector3; look: THREE.Vector3 } {
+  const n = wallNormal(item)
+  const h = item.type === 'artwork' ? (item.height ?? 1.5) : 1.5
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const d = (h * vh) / (Math.max(rect.height, 1) * 2 * t)
+  const screenH = 2 * d * t
+  const screenW = screenH * camera.aspect
+  const up = new THREE.Vector3(0, 1, 0)
+  const right = up.clone().cross(n)
+  const above = ((vh / 2 - (rect.top + rect.height / 2)) / vh) * screenH
+  const across = ((rect.left + rect.width / 2 - vw / 2) / vw) * screenW
+  const look = group.position.clone().addScaledVector(up, -above).addScaledVector(right, -across)
+  return { pos: look.clone().addScaledVector(n, d), look }
+}
+
+function heroTexture(group: THREE.Group): THREE.Texture | null {
+  let map: THREE.Texture | null = null
+  group.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    if (!map && mesh.isMesh && !o.userData.frame) map = (mesh.material as THREE.MeshStandardMaterial).map ?? null
+  })
+  return map
+}
+
+/** Resolves after `frames` rendered frames, so a texture upload has reached the screen. */
+function afterFrames(frames: number): Promise<void> {
+  return new Promise((resolve) => {
+    const tick = () => (--frames <= 0 ? resolve() : requestAnimationFrame(tick))
+    requestAnimationFrame(tick)
+  })
+}
+
+function dissolvePoster() {
+  if (!poster) return
+  poster.classList.add('gone')
+  setTimeout(() => poster.remove(), 900)
+}
+
+/** The visitor is in: show the hall's controls, and offer the mood question once, gently. */
+function arrive() {
   if (entered) return
   entered = true
   enteredAt = performance.now()
-  sound.start()
   localStorage.setItem(VISITED_KEY, '1')
-  landing.classList.add('leaving')
-  setTimeout(() => landing.remove(), 800)
-  setTimeout(() => moodModal.open(), 400)
-  setTimeout(() => startReveal(), 900)
+  document.body.classList.add('arriving')
+  document.body.classList.remove('entering')
+  setTimeout(() => document.body.classList.remove('arriving'), 1000)
+  if (!localStorage.getItem(MOOD_KEY)) {
+    setTimeout(() => {
+      if (!moodModal.isOpen() && !localStorage.getItem(MOOD_KEY)) tools.feelBtn.classList.add('invite')
+    }, 4000)
+  }
 }
 
-landingEnter.addEventListener('click', () => {
-  clearTimeout(autoAdvanceTimer)
-  enterGallery()
-})
+/** Hand the camera to the visitor wherever it is: the opening ends at once, nothing snaps. */
+function takeOver() {
+  if (pull.active) {
+    pull.active = false
+    controls.update()
+  }
+  dissolvePoster()
+  arrive()
+}
 
-// Journey-style opening: hands off after a beat if the visitor just watches
-const autoAdvanceTimer = setTimeout(() => {
-  if (document.body.contains(landing)) enterGallery()
-}, 12000)
+async function openHall(start: { room: number; workId?: string }) {
+  // With no link, the hall opens in the cover work's room, whichever room that is.
+  if (!location.hash && HERO_WORK_ID) start = { room: Math.max(0, roomIndexOfWork(HERO_WORK_ID)) }
+  settleLight()
+  homeCaptured = true // the home view is the room view, not wherever the opening starts
+  await buildRoom(start.room)
+  const item = start.workId ? itemById.get(start.workId) : undefined
+  if (item) {
+    const group = artworkGroups.get(item.id)
+    if (group) {
+      const v = viewFor(group, item)
+      camera.position.copy(clampToRoom(v.pos))
+      controls.target.copy(v.look)
+      controls.update()
+      labelWork(item, group)
+    }
+    await afterFrames(2)
+    takeOver()
+    return
+  }
+  const heroGroup = HERO_WORK_ID && start.room === roomIndexOfWork(HERO_WORK_ID) ? artworkGroups.get(HERO_WORK_ID) : undefined
+  const heroItem = heroGroup ? itemById.get(HERO_WORK_ID!) : undefined
+  const rect = posterArt?.getBoundingClientRect()
+  // A link to a room (#room-3) opens straight on that room.
+  const linked = /^#room-\d+$/.test(location.hash)
+  if (linked || !heroGroup || !heroItem || !rect || !rect.height || !poster || entered || prefersReducedMotion()) {
+    camera.position.copy(homePos)
+    controls.target.copy(homeLook)
+    controls.update()
+    await afterFrames(2)
+    takeOver()
+    return
+  }
+  // Stand where the poster's image is, wait for the full-size texture (the page preloaded it), then dissolve.
+  const v = viewForRect(heroGroup, heroItem, rect)
+  camera.position.copy(v.pos)
+  controls.target.copy(v.look)
+  camera.lookAt(v.look)
+  const tex = heroTexture(heroGroup)
+  const deadline = performance.now() + HERO_WAIT_MS
+  while (tex && !textureIsFull(tex) && performance.now() < deadline && !entered) await afterFrames(1)
+  await afterFrames(2)
+  if (entered) return
+  dissolvePoster()
+  await wait(HERO_HOLD_MS + 500)
+  if (entered) return
+  glideTo(homePos, homeLook, HERO_PULL_MS, arrive)
+}
 
-if (localStorage.getItem(VISITED_KEY)) {
-  landing.remove()
+// Sound may only start from a gesture; the first one also ends the opening.
+for (const type of ['pointerdown', 'keydown'] as const) {
+  window.addEventListener(type, () => sound.start(), { once: true })
+  window.addEventListener(type, () => {
+    if (!entered) takeOver()
+  }, { capture: true })
+}
+
+// A returning visitor's mood comes back with them.
+{
   const saved = moodById(localStorage.getItem(MOOD_KEY))
   if (saved) {
     moodAccent = saved.accent
@@ -689,15 +859,6 @@ if (localStorage.getItem(VISITED_KEY)) {
     moodLine.style.color = saved.accent
     moodLine.classList.add('showing')
   }
-  setTimeout(() => startReveal(), 500)
-} else {
-  window.addEventListener(
-    'pointerdown',
-    () => sound.start(),
-    { once: true },
-  )
-  // Keyboard users start on the one control that matters here, not on the gear behind the landing.
-  landingEnter.focus({ preventScroll: true })
 }
 
 document.title = `${EXHIBITION} — EchoBloom Exhibition Hall`
@@ -774,7 +935,7 @@ let tools: ToolUI
 const isPresenting = () => (renderer.xr as unknown as { isPresenting: boolean }).isPresenting
 
 /** Where the camera stands to look at a work: square on, at the work's height, far enough back to frame it and leave room for its label. */
-function viewFor(group: THREE.Group, item: GalleryItem): { pos: THREE.Vector3; look: THREE.Vector3 } {
+function viewFor(group: THREE.Group, item: GalleryItem, label = true): { pos: THREE.Vector3; look: THREE.Vector3 } {
   const n = wallNormal(item)
   const w = item.type === 'artwork' ? (item.width ?? 1.2) : 1.2
   const h = item.type === 'artwork' ? (item.height ?? 1.5) : 1.5
@@ -785,7 +946,7 @@ function viewFor(group: THREE.Group, item: GalleryItem): { pos: THREE.Vector3; l
   // centre sits below (+) or above (-) the screen centre, as a share of half the height.
   const vh = window.innerHeight
   const top = narrow ? 168 : 140
-  const bottom = narrow ? Math.min(vh * 0.46, 330) + 16 : 96
+  const bottom = narrow ? (label ? Math.min(vh * 0.46, 330) + 16 : 112) : 96
   const band = Math.max(vh - top - bottom, vh * 0.35)
   const fillH = (band / vh) * 0.92
   const shift = (top + band / 2 - vh / 2) / (vh / 2)
@@ -809,8 +970,9 @@ function viewFor(group: THREE.Group, item: GalleryItem): { pos: THREE.Vector3; l
   return { pos, look }
 }
 
-function startFocus(group: THREE.Group, item: GalleryItem) {
-  const v = viewFor(group, item)
+function startFocus(group: THREE.Group, item: GalleryItem, label = true) {
+  pull.active = false // a newer move wins over a walk still under way
+  const v = viewFor(group, item, label)
   // Clamped too: if a large work's ideal viewpoint were past a wall, the glide could never arrive.
   cameraGoal.copy(clampToRoom(v.pos))
   lookGoal.copy(v.look)
@@ -955,6 +1117,7 @@ async function buildRoom(index: number): Promise<void> {
   pushAccent(settings.currentTheme().accent)
 
   currentRoom = index
+  walkAt = -1
   updateRoomBar()
   prefetchRoom(ROOMS[index + 1])
   prefetchRoom(ROOMS[index - 1])
@@ -979,8 +1142,9 @@ async function goToRoom(index: number, workId?: string): Promise<void> {
   transitioning = true
   infoCard.hide()
   plaque.hide()
-  // A glide still running would fight the drift.
+  // A glide or walk still running would fight the drift.
   focus.active = false
+  pull.active = false
   // In VR the headset is the camera, and reduced motion asks for none: both keep only the fade.
   const walk = !isPresenting() && !prefersReducedMotion()
   const pace = walkPace()
@@ -1068,6 +1232,49 @@ function stepWork(step: number) {
   const next = items[(at + step + items.length) % items.length]
   showWork(next, true)
 }
+
+/**
+ * Walking the wall on a phone: each swipe glides to the next work in the room's walking order
+ * (left wall, back wall, right wall), framed large with no label in the way. Tapping it opens the
+ * label. Past the last work the walk carries on through the doorway into the next room; back past
+ * the first, it steps back to the whole room, then into the previous room.
+ */
+let walkAt = -1
+function walkWall(step: number) {
+  if (transitioning) {
+    afterTransition = () => walkWall(step)
+    return
+  }
+  if (tour.active) endTour()
+  const layout = roomLayouts[currentRoom]
+  const at = activeWorkId ? layout.findIndex((w) => w.id === activeWorkId) : walkAt
+  const next = at === -1 && step < 0 ? -2 : at + step
+  if (next >= layout.length) {
+    if (currentRoom < ROOMS.length - 1) void goToRoom(currentRoom + 1)
+    return
+  }
+  if (next === -2) {
+    if (currentRoom > 0) void goToRoom(currentRoom - 1)
+    return
+  }
+  if (next < 0) {
+    walkAt = -1
+    if (activeWorkId) closeWork()
+    glideTo(homePos, homeLook, WALK_MS)
+    return
+  }
+  walkAt = next
+  const item = layout[next]
+  const group = artworkGroups.get(item.id)
+  if (!group) return
+  // With a label open, keep reading one work on; otherwise just the art, framed large.
+  const label = activeWorkId !== null
+  const v = viewFor(group, item, label)
+  glideTo(clampToRoom(v.pos), v.look, WALK_MS)
+  if (label) labelWork(item, group)
+}
+/** One step along the wall: long enough to read as walking, short enough to swipe on at once (ms). */
+const WALK_MS = 950
 
 function closeWork() {
   plaque.hide()
@@ -1235,6 +1442,7 @@ tools = createTools({
   onStopTour: endTour,
   onFeel: () => {
     sound.start()
+    tools.feelBtn.classList.remove('invite')
     moodModal.open()
   },
 })
@@ -1253,10 +1461,7 @@ window.addEventListener('keydown', (e) => {
   else stepRoom(step)
 })
 
-const startAt = readHash()
-// A linked work is shown once the opening reveal has settled; see stepReveal.
-pendingWork = startAt.workId ?? null
-void buildRoom(startAt.room)
+void openHall(readHash())
 
 // #room-3 and #work-18 also work as live links after the page has loaded, so a pasted link,
 // the browser's back button and a same-page link all move the hall. setHash writes with
@@ -1306,6 +1511,42 @@ window.addEventListener('hashchange', () => {
     return { x: ((v.x + 1) / 2) * window.innerWidth, y: ((1 - v.y) / 2) * window.innerHeight }
   },
   groupCount: () => artworkGroups.size,
+  pixelRatio: () => renderer.getPixelRatio(),
+  entryState: () => ({ entered, pull: pull.active, focus: focus.active, dolly: dolly.active, transitioning, walkAt, poster: !!document.getElementById('poster') }),
+  /** The opening's fit: the poster image's rect, and where the hero's image lands from the hand-off view. */
+  heroFit: () => {
+    const group = HERO_WORK_ID ? artworkGroups.get(HERO_WORK_ID) : undefined
+    const item = HERO_WORK_ID ? itemById.get(HERO_WORK_ID) : undefined
+    const art = document.querySelector('#poster .poster-art')
+    if (!group || !item || !art) return null
+    const rect = art.getBoundingClientRect()
+    const v = viewForRect(group, item, rect)
+    const cam = camera.clone()
+    cam.position.copy(v.pos)
+    cam.lookAt(v.look)
+    cam.updateMatrixWorld()
+    let mesh: THREE.Mesh | null = null
+    group.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (!mesh && m.isMesh && !o.userData.frame && (m.material as THREE.MeshStandardMaterial).map) mesh = m
+    })
+    if (!mesh) return null
+    const box = new THREE.Box3().setFromObject(mesh)
+    const xs: number[] = []
+    const ys: number[] = []
+    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+      const p = new THREE.Vector3(x, y, z).project(cam)
+      xs.push(((p.x + 1) / 2) * window.innerWidth)
+      ys.push(((1 - p.y) / 2) * window.innerHeight)
+    }
+    const r = (n: number) => Math.round(n)
+    return {
+      poster: [r(rect.left), r(rect.top), r(rect.width), r(rect.height)],
+      art: [r(Math.min(...xs)), r(Math.min(...ys)), r(Math.max(...xs) - Math.min(...xs)), r(Math.max(...ys) - Math.min(...ys))],
+      itemH: item.type === 'artwork' ? item.height : null,
+      meshH: +(box.max.y - box.min.y).toFixed(3),
+    }
+  },
   landingPresent: () => !!document.getElementById('landing'),
   moodOpen: () => moodModal.isOpen(),
   moodLine: () => moodLine.textContent,
@@ -1393,7 +1634,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight
   camera.fov = lensFor(camera.aspect)
   camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75))
+  renderer.setPixelRatio(adaptiveRes.ratio())
   renderer.setSize(window.innerWidth, window.innerHeight)
 })
 
@@ -1422,7 +1663,7 @@ let fpsLog: { tick: (now: number) => void } | null = null
         {
           room: () => ROOMS[currentRoom]?.number ?? 0,
           viewing: () => activeWorkId !== null,
-          busy: () => transitioning || focus.active || reveal.active || glide.active,
+          busy: () => transitioning || focus.active || reveal.active || glide.active || pull.active || !entered,
         },
         params.get('ceiling') === 'lit' ? 'before (lit ceiling)'
           : params.get('walls') === 'lit' ? 'before (lit walls)'
@@ -1438,11 +1679,13 @@ let elapsed = 0
 renderer.setAnimationLoop(() => {
   perf?.begin()
   fpsLog?.tick(performance.now())
+  adaptiveRes.tick(performance.now(), transitioning || focus.active || pull.active || dolly.active || !entered || isPresenting())
   timer.update()
   const delta = Math.min(timer.getDelta(), 0.1)
   elapsed += delta
 
   stepReveal(performance.now())
+  stepPull(performance.now())
   if (glide.active) {
     wallBake?.update(false)
     renderer.render(scene, camera)
@@ -1509,13 +1752,13 @@ renderer.setAnimationLoop(() => {
 
   // In a headset the visitor's own head is the camera, so only the desktop and phone view is held.
   const inXR = (renderer.xr as unknown as { isPresenting: boolean }).isPresenting
-  const orbiting = controls.enabled && !focus.active && !dolly.active && !inXR
+  const orbiting = controls.enabled && !focus.active && !dolly.active && !pull.active && !inXR
   // Undo last frame's pull-in before OrbitControls reads the camera, so it keeps the visitor's zoom.
   if (orbiting && orbit.pulledIn) {
     orbitDir.subVectors(camera.position, controls.target).normalize()
     camera.position.copy(controls.target).addScaledVector(orbitDir, orbit.radius)
   }
-  if (controls.enabled && !focus.active && !dolly.active) controls.update()
+  if (controls.enabled && !focus.active && !dolly.active && !pull.active) controls.update()
   if (!inXR) {
     clampToRoom(controls.target)
     orbitDir.subVectors(camera.position, controls.target)
